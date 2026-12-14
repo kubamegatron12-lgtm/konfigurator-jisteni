@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="cs" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Konfigurátor jištění a kabeláže</title>
+<link href="styles.css" rel="stylesheet">
+</head>
+<body>
+<div class="app" id="app">
+<!-- ====== nástrojová lišta (kompaktní) ====== -->
+<header class="tbar" role="toolbar" aria-label="Nástroje">
+  <span class="tb-brand" title="Konfigurátor jištění a kabeláže">KJ</span>
+  <div class="mw"><button class="tb-m" data-menu="file" aria-haspopup="true">Soubor</button>
+    <div class="menu" id="menu-file" hidden role="menu">
+      <button class="mi-b" data-act="wsnew"><i data-i="wsnew"></i><span>Nová zakázka</span></button><button class="mi-b" data-act="wsopen"><i data-i="wsopen"></i><span>Otevřít…</span><kbd>Ctrl+O</kbd></button><button class="mi-b" data-act="wssave"><i data-i="wssave"></i><span>Uložit zakázku</span><kbd>Ctrl+S</kbd></button><button class="mi-b" data-act="wsprops"><i data-i="wsprops"></i><span>Vlastnosti zakázky…</span></button>
+      <hr><button class="mi-b" data-act="prjnew"><i data-i="prjnew"></i><span>Nový projekt</span></button><button class="mi-b" data-act="prjdup"><i data-i="prjdup"></i><span>Duplikovat projekt</span></button><button class="mi-b" data-act="prjdel"><i data-i="prjdel"></i><span>Odstranit projekt</span></button><button class="mi-b" data-act="prjup"><i data-i="up"></i><span>Projekt nahoru</span></button><button class="mi-b" data-act="prjdown"><i data-i="down"></i><span>Projekt dolů</span></button>
+      <hr><button class="mi-b" data-act="prjimp"><i data-i="prjimp"></i><span>Importovat projekt (.kjp)…</span></button><button class="mi-b" data-act="prjexp"><i data-i="prjexp"></i><span>Exportovat projekt (.kjp)…</span></button>
+      <hr><button class="mi-b" data-act="print"><i data-i="print"></i><span>Tisk kusovníku…</span><kbd>Ctrl+P</kbd></button><button class="mi-b" data-act="pdf"><i data-i="pdf"></i><span>Kusovník do PDF…</span></button><button class="mi-b" data-act="export"><i data-i="csv"></i><span>Kusovník do CSV…</span></button><button class="mi-b" data-act="bomws"><i data-i="bomws"></i><span>Kusovník celé zakázky</span></button>
+    </div></div>
+  <div class="mw"><button class="tb-m" data-menu="view" aria-haspopup="true">Zobrazení</button>
+    <div class="menu" id="menu-view" hidden role="menu">
+      <label class="mi-c"><input type="checkbox" id="optColor" checked> Barvy vodičů (ČSN EN 60445)</label>
+      <label class="mi-c"><input type="checkbox" id="optGrid" checked> Rastr 5 mm</label>
+      <label class="mi-c"><input type="checkbox" id="optDrawing" checked> Výkres (vypnout = jen tabulky)</label>
+      <hr><button class="mi-b" data-act="nav"><i data-i="nav"></i><span>Levý panel (strom a komponenty)</span></button><button class="mi-b" data-act="evalpane"><i data-i="props"></i><span>Pravý panel (vyhodnocení)</span></button>
+      <hr><button class="mi-b" data-act="theme-dark"><i data-i="dark"></i><span>Tmavé prostředí</span></button><button class="mi-b" data-act="theme-light"><i data-i="light"></i><span>Světlé prostředí</span></button>
+    </div></div>
+  <div class="mw"><button class="tb-m" data-menu="data" aria-haspopup="true">Data</button>
+    <div class="menu" id="menu-data" hidden role="menu">
+      <button class="mi-b" data-tab="db"><i data-i="db"></i><span>Správa výrobků a cen</span></button>
+      <button class="mi-b" data-tab="upd"><i data-i="upd"></i><span>Aktualizace katalogů a ceníky</span></button>
+      <button class="mi-b" data-act="import"><i data-i="import"></i><span>Import ceníku CSV…</span></button>
+    </div></div>
+  <span class="tb-sep"></span>
+  <select id="prjSel" class="tb-sel" aria-label="Aktivní projekt" title="Aktivní projekt zakázky"></select>
+  <button class="tb-t" data-act="prj" title="Soustava, uzemnění, kategorie, výrobce"><i data-i="prjprops"></i><span id="tbPrj">Projekt</span></button>
+  <span class="tb-sep"></span>
+  <button class="tb-i" data-act="props" title="Vlastnosti spotřebiče (Enter)" aria-label="Vlastnosti spotřebiče (Enter)"><i data-i="props"></i></button><button class="tb-i" data-act="del" title="Odstranit (Delete)" aria-label="Odstranit (Delete)"><i data-i="del"></i></button><button class="tb-i" data-act="undo" title="Zpět (Ctrl+Z)" aria-label="Zpět (Ctrl+Z)"><i data-i="undo"></i></button>
+  <span class="tb-sep"></span>
+  <button class="tb-i" data-act="zout" title="Zmenšit" aria-label="Zmenšit"><i data-i="zout"></i></button><button class="tb-i" data-act="zfit" title="Celá stránka" aria-label="Celá stránka"><i data-i="zfit"></i></button><button class="tb-i" data-act="zin" title="Zvětšit" aria-label="Zvětšit"><i data-i="zin"></i></button>
+  <span class="tb-sep"></span>
+  <button class="tb-t" data-act="msgs" id="tbMsgs" title="Zprávy kontrol"><i data-i="msgs"></i><span>Zprávy</span><b class="cnt" id="msgBadge"></b></button>
+  <button class="tb-t" data-act="list" title="Tabulka spotřebičů"><i data-i="list"></i><span>Seznam</span></button>
+  <button class="tb-t" data-act="bom" title="Kusovník projektu"><i data-i="bom"></i><span>Kusovník</span></button>
+  <button class="tb-t tb-ev" data-act="evalpane" title="Vyhodnocení"><i data-i="props"></i><span>Vyhodnocení</span></button>
+  <span class="sp"></span>
+  <div class="rsearch"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" class="i-line"/><path d="M10.5 10.5l3.5 3.5" class="i-line"/></svg><input id="cmdSearch" type="search" placeholder="Hledat spotřebič" aria-label="Hledat spotřebič"></div>
+  <span class="rinfo" id="dbInfo"></span>
+</header>
+
+<div class="main" id="main">
+  <!-- ====== levý dok: strany ====== -->
+  <aside class="dock left" id="left">
+    <section class="pane tpane"><div class="ph"><span id="leftTitle">Projekt</span><span class="phb"><button data-act="nav" title="Skrýt levý panel">✕</button></span></div>
+      <div class="pbody">
+        <div data-v="pg" class="filt">
+          <label for="fltKind">Filtr:</label><select id="fltKind"><option value="">- Neaktivováno -</option><option value="ac">Spotřebiče AC</option><option value="dc">Spotřebiče DC</option><option value="pv">Fotovoltaika</option><option value="bad">Nevyhovující</option></select>
+          <label for="fltVal">Hodnota:</label><input id="fltVal" type="search">
+        </div>
+        <div data-v="pg" class="tree" id="tree" role="tree"></div>
+        <div data-v="db" hidden><div class="pg-form">
+          <div class="pgc">Filtr</div>
+          <div class="pgr"><label for="dbQ">Hledat</label><input id="dbQ" type="search" placeholder="kód, řada, proud…"></div>
+          <div class="pgr"><label for="dbKind">Skupina</label><select id="dbKind"><option value="mcb">Jističe</option><option value="rcd">Chrániče / RCBO</option><option value="fuse">Pojistky gG</option><option value="holder">Pojistkové odpínače</option><option value="cab">Kabely</option></select></div>
+          <div class="pgr"><label for="dbMfr">Výrobce</label><select id="dbMfr"><option value="">Všichni</option></select></div>
+          <div class="pgr"><label for="dbPrice">Ceny</label><select id="dbPrice"><option value="">Všechny</option><option value="v">Jen ověřené / zadané</option></select></div>
+        </div><p class="pnote">Cenu lze zadat ručně tlačítkem ✎ (uloží se jako vaše cena).</p></div>
+        <div data-v="upd" hidden><div class="pg-form">
+          <div class="pgc">Nastavení</div>
+          <div class="pgr"><label for="eurRate">Kurz EUR/CZK</label><input id="eurRate" type="number" step="0.01" min="1"></div>
+          <div class="pgr"><label for="dsMode">Datasheety</label><select id="dsMode"><option value="app">V okně aplikace</option><option value="ext">Ve výchozím prohlížeči</option></select></div>
+        </div><p class="pnote" id="storeInfo"></p></div>
+      </div>
+    </section>
+    <section class="pane ppane" data-v="pg"><div class="ph"><span>Komponenty</span><span class="phb faint">klepnout / přetáhnout</span></div>
+      <div class="pbody" id="palBody"></div>
+    </section>
+  </aside>
+
+  <!-- ====== střed ====== -->
+  <section class="center">
+    <div class="doctabs" id="doctabs"></div>
+    <div class="editor-wrap" data-v="pg">
+      <div class="editor" id="editor"><div class="sheet" id="sheet"><svg id="sch" role="img" aria-label="Výkres – vícepólové schéma"></svg></div>
+        <div class="empty-hint" id="emptyHint" hidden>Projekt je prázdný. Klepněte na komponentu v panelu <b>Komponenty</b> vlevo, nebo ji přetáhněte do výkresu.</div></div>
+      <div class="splitter" id="split" title="Táhnutím změníte výšku"></div>
+      <div class="bottom" id="bottom">
+        <div class="btabs" id="btabs"></div>
+        <div class="bbody" id="bbody"></div>
+      </div>
+    </div>
+    <div class="docfull" data-v="db" hidden>
+      <div class="dtitle">Správa výrobků <span class="tag" id="dbCount"></span></div>
+      <div class="scroll"><table class="grid"><thead id="dbHead"></thead><tbody id="dbBody"></tbody></table></div>
+      <p class="pnote" id="dbNote"></p>
+      <p class="pnote">Zdroje: OEZ – oficiální katalogové listy (Minia, Varius, OPVP); Schrack – e-shop výrobce; Siemens a Eaton – objednací klíč výrobce (ověřte v katalogu).</p>
+    </div>
+    <div class="docfull" data-v="upd" hidden>
+      <div class="dtitle">Aktualizace dat a ceníky</div>
+      <div class="upd">
+        <fieldset class="gbox"><legend>Katalog OEZ online</legend><p>Stáhne aktuální oficiální katalogové listy OEZ Minia (PDF z oez.cz) a znovu z nich načte typová a objednací čísla jističů, DC jističů LTN-UC, chráničů a RCBO.</p>
+          <button class="btn pri" id="updOez">Aktualizovat katalog OEZ</button><p class="status-line" id="updOezSt"></p></fieldset>
+        <fieldset class="gbox"><legend>Ceny Schrack online</legend><p>Načte aktuální ceníkové ceny jističů Schrack BM6 přímo z e-shopu výrobce (schrack.com) a odkazy na jejich datasheety.</p>
+          <button class="btn pri" id="updSch">Aktualizovat ceny Schrack</button><p class="status-line" id="updSchSt"></p></fieldset>
+        <fieldset class="gbox full"><legend>Import ceníku (CSV)</legend><p>Ceník z velkoobchodu nebo portálu výrobce (např. OEZ Modrá planeta – CSV oddělené středníky). Ceny se spárují podle typového nebo objednacího čísla a přepíší odhady.</p>
+          <button class="btn pri" id="impOpen">Vybrat soubor…</button> <button class="btn" id="impClear">Smazat importované ceny</button>
+          <div id="impMap"></div><p class="status-line" id="impSt"></p></fieldset>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== pravý dok: vyhodnocení ====== -->
+  <aside class="dock right" id="right">
+    <section class="pane"><div class="ph"><span>Vlastnosti a vyhodnocení</span><span id="verdict"></span></div>
+      <div class="pbody" id="evalBody"></div>
+    </section>
+  </aside>
+</div>
+
+<footer class="status"><span id="stXY">X: 0,00 mm  Y: 0,00 mm</span><span id="stMsg">Připraveno</span><span class="sp"></span><span id="stInfo"></span><span>Rastr 5 mm</span><span id="stZoom">Grafika 1:1</span></footer>
+</div>
+
+<!-- dialog vlastností -->
+<div class="modal dialog-overlay" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+  <div class="win dialog properties-dialog">
+    <div class="dialog-title"><span class="dialog-title-text" id="dlgTitle">Vlastnosti</span><button class="dialog-close" data-dlg="cancel" aria-label="Zavřít" title="Zavřít"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="dialog-body">
+      <div class="tabs" id="dlgTabs" role="tablist"></div>
+      <div class="tab-panel" id="dlgPanel">
+        <div class="field-grid" id="dlgHead"></div>
+        <fieldset class="fieldset function-property-table" id="dlgProps"><legend>Vlastnosti</legend>
+          <div class="info-table-tools"><label class="property-category-label" for="dlgCat">Kategorie:</label><select id="dlgCat" aria-label="Kategorie vlastností"></select></div>
+          <div class="property-table" id="dlgBody" role="table"></div>
+        </fieldset>
+        <div class="dlg-extra" id="dlgExtra" hidden></div>
+      </div>
+    </div>
+    <div class="dialog-footer"><div class="dialog-footer-start"><span class="faint" id="dlgInfo"></span></div><button class="button button-primary" data-dlg="ok">OK</button><button class="button" data-dlg="cancel">Storno</button><button class="button" data-dlg="apply">Převzít</button></div>
+  </div>
+</div>
+
+<div id="printArea" aria-hidden="true"></div>
+
+<script src="platform.js"></script>
+<script src="data.js"></script>
+<script src="csn.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

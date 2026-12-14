@@ -1,0 +1,42 @@
+{
+  "name": "konfigurator-jisteni",
+  "productName": "Konfigurátor jištění a kabeláže",
+  "version": "1.6.0",
+  "description": "Návrh jištění, kabelů, DC obvodů a FV stringů podle ČSN/IEC",
+  "main": "main.js",
+  "author": "Konfigurátor",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable zip --x64",
+    "test": "node --test test/engine.test.js && node test/selftest.js && node test/ui.test.js"
+  },
+  "dependencies": {
+    "pdfjs-dist": "4.10.38"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "cz.konfigurator.jisteni",
+    "files": [
+      "main.js",
+      "preload.js",
+      "oez-parse.js",
+      "src/**/*",
+      "node_modules/pdfjs-dist/legacy/build/**/*",
+      "node_modules/pdfjs-dist/package.json"
+    ],
+    "win": {
+      "signAndEditExecutable": false,
+      "artifactName": "Konfigurator-jisteni-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Konfigurator-jisteni-${version}-portable.exe"
+    },
+    "directories": {
+      "output": "dist"
+    }
+  }
+}

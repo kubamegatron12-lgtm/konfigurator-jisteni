@@ -1,0 +1,19 @@
+{
+  "name": "konfigurator-jisteni-android",
+  "version": "1.6.0",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  },
+  "scripts": {
+    "sync": "node -e \"const fs=require('fs');fs.rmSync('www',{recursive:true,force:true});fs.cpSync('../src','www',{recursive:true})\" && npx cap sync android",
+    "apk": "npm run sync && cd android && ./gradlew assembleDebug"
+  }
+}
