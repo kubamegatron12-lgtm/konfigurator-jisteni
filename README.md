@@ -45,6 +45,7 @@ Výsledky jsou orientační návrh. Projektant je musí ověřit podle platných
 | `src/data.js` | databáze přístrojů a kabelů |
 | `main.js`, `preload.js`, `oez-parse.js` | hlavní proces Electronu (soubory, tisk do PDF, aktualizace katalogu OEZ) |
 | `test/` | jednotkové testy jádra, maticový test a test rozhraní |
+| `build/` | ikona, úprava exe po sestavení a instalátor NSIS |
 | `android/` | projekt Capacitor pro Android |
 
 ## Windows (Electron)
@@ -52,8 +53,11 @@ Výsledky jsou orientační návrh. Projektant je musí ověřit podle platných
 ```bash
 npm install
 npm start          # spuštění
-npm run dist       # sestavení portable .exe a .zip do dist/
+npm run dist       # portable .exe, .zip a instalátor do dist/
+npm run dist:setup # jen instalátor (…-setup.exe)
 ```
+
+Instalátor (`build/installer.nsi`) se překládá programem makensis, který si stáhne electron-builder do své cache; skript `build/make-setup.js` ho najde sám, případně lze cestu zadat v proměnné `MAKENSIS`. Instaluje se jen pro aktuálního uživatele (bez práv správce) do `%LOCALAPPDATA%\Programs\Konfigurator jisteni`, se zástupcem v nabídce Start, volitelně na ploše, a s odinstalátorem v Nastavení → Aplikace. Uživatelská data v `%APPDATA%` odinstalace ponechá. Instalátor není digitálně podepsaný, takže Windows SmartScreen při prvním spuštění zobrazí varování.
 
 ## Testy
 

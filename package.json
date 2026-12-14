@@ -8,15 +8,18 @@
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable zip --x64",
-    "test": "node --test test/engine.test.js && node test/selftest.js && node test/ui.test.js"
+    "dist": "electron-builder --win portable zip --x64 && node build/make-setup.js",
+    "test": "node --test test/engine.test.js && node test/selftest.js && node test/ui.test.js",
+    "dist:setup": "electron-builder --win dir --x64 && node build/make-setup.js"
   },
   "dependencies": {
     "pdfjs-dist": "4.10.38"
   },
   "devDependencies": {
     "electron": "33.4.11",
-    "electron-builder": "25.1.8"
+    "electron-builder": "25.1.8",
+    "pe-library": "^2.0.3",
+    "resedit": "^3.1.1"
   },
   "build": {
     "appId": "cz.konfigurator.jisteni",
@@ -30,13 +33,16 @@
     ],
     "win": {
       "signAndEditExecutable": false,
-      "artifactName": "Konfigurator-jisteni-${version}-${arch}.${ext}"
+      "artifactName": "Konfigurator-jisteni-${version}-${arch}.${ext}",
+      "icon": "build/icon.ico"
     },
     "portable": {
       "artifactName": "Konfigurator-jisteni-${version}-portable.exe"
     },
     "directories": {
-      "output": "dist"
-    }
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "afterPack": "build/afterPack.js"
   }
 }
