@@ -1,95 +1,92 @@
 # Konfigurátor jištění a kabeláže
 
-Aplikace pro návrh jištění, proudových chráničů a kabelů koncových obvodů nízkého napětí podle ČSN / IEC.
-Pro Windows je to aplikace v Electronu, pro Android tablet aplikace v Capacitoru. Obě verze sdílejí stejný kód ve složce `src/`.
+Nativní aplikace pro Windows 10/11 (x64) pro návrh jištění, proudových chráničů a kabelů koncových obvodů nízkého napětí podle ČSN / IEC. Uživatel vloží do projektu spotřebiče, aplikace pro každý obvod dimenzuje vodič, navrhne jistič nebo pojistku a proudový chránič a zkontroluje podmínky samočinného odpojení. Výsledek nakreslí do vícepólového schématu a sestaví kusovník s cenami.
 
-Verze **1.6.0**
+Výsledky jsou orientační návrh, který musí projektant ověřit podle platných norem a katalogů výrobců.
+
+## Verze 2.0 – nativní aplikace
+
+Od verze 2.0 je aplikace napsaná v C# nad WPF a .NET 10 (LTS). Neobsahuje Electron, Chromium, WebView ani jiné webové komponenty: rozhraní tvoří nativní ovládací prvky Windows (téma Fluent, tmavé i světlé), výkres se kreslí vlastním vektorovým prvkem a tisk používá tiskový systém Windows. Běhové prostředí .NET je součástí aplikace, nic dalšího se neinstaluje. Verze pro Android byla ukončena.
+
+| Výstup | Popis |
+|---|---|
+| `Konfigurator-jisteni-<verze>-setup.exe` | instalátor pro aktuálního uživatele (bez práv správce), zástupce v nabídce Start, volitelně na ploše, asociace souborů `.kjz` a `.kjp`, odinstalace v Nastavení → Aplikace |
+| `Konfigurator-jisteni-<verze>-portable.exe` | přenosná verze v jednom souboru; data ukládá do složky `Konfigurator-data` vedle sebe (při prvním spuštění převezme data z instalované verze) |
+
+Výpočty, texty kontrol, kusovník i výkres jsou převedené z verze 1.6.0 beze změny. Automatické testy to ověřují porovnáním s referenčními výstupy původní aplikace (viz Testy).
 
 ## Funkce
 
-- **Soustavy uzemnění** TN-C-S, TN-S, TN-C, TT a IT (ČSN 33 2000-4-41):
-  - TN: Zs·Ia ≤ U0;
-  - TN-C: proudový chránič nelze použít (411.4.5), vodič PEN nejméně 10 mm² Cu (ČSN 33 2000-5-54, 543.4);
-  - TT: chránič je povinný a platí RA·IΔn ≤ 50 V (411.5.3);
-  - IT: hlídač izolace je povinný (411.6.3); při 2. poruše Zs·Ia ≤ U/2, s vyvedeným N ≤ U0/2 (411.6.4).
-- **Dimenzování vodičů** podle ČSN 33 2000-5-52 ed. 2:
-  - dovolené proudy Iz z tab. B.52 s korekcemi na teplotu a seskupení (kθ, kS);
-  - úbytek napětí;
-  - minimální průřez;
-  - volitelné předimenzování o jeden stupeň.
-- **Jištění:** jističe B/C/D (ČSN EN 60898-1), pojistky gG (ČSN EN 60269-1), proudové chrániče a RCBO.
-  - Typ chrániče (AC/A/F/B) se volí podle očekávané DC složky reziduálního proudu.
-- **Spotřebiče AC:**
-  - osvětlení, zásuvky (i 400 V CEE), sporák, ohřívač vody, elektrokotel;
-  - tepelné čerpadlo, nabíjecí stanice EV;
-  - motory 1f a 3f, motor s měničem, čerpadlo, ventilátor;
-  - podružný rozvaděč, řídicí transformátor, zdroj 24 V DC.
-- **Spotřebiče DC:** obecná zátěž, LED osvětlení, PLC, DC motor, ventilátor, cívka relé nebo ventilu.
-- **FV elektrárna:**
-  - string a stringové pojistky gPV;
-  - kabel H1Z2Z2-K (ČSN EN 50618);
-  - střídačový vývod AC.
-- **Vícepólové schéma** se značkami ČSN EN 60617 v rastru 5 mm a barvami vodičů podle ČSN EN 60445.
-- **Kusovník** projektu i celé zakázky s veřejnými maloobchodními cenami. Tisk, PDF a CSV.
-- **Více projektů v jedné zakázce** (soubory `.kjz`) a export a import jednotlivých projektů (`.kjp`).
+- **Soustavy uzemnění** TN-C-S, TN-S, TN-C, TT a IT (ČSN 33 2000-4-41): Zs·Ia ≤ U0, v TN-C bez RCD a s PEN ≥ 10 mm² Cu, v TT povinný chránič a RA·IΔn ≤ 50 V, v IT hlídač izolace a mez při 2. poruše.
+- **Dimenzování vodičů** podle ČSN 33 2000-5-52 ed. 2 (tab. B.52, korekce kθ a kS, úbytek napětí, minimální průřez, předimenzování o stupeň, Al přepočtem).
+- **Jištění**: jističe B/C/D, pojistky gG (závitové i válcové v odpínačích), proudové chrániče a RCBO; typ chrániče podle DC složky reziduálního proudu. Ruční volba přístrojů s kontrolou.
+- **Spotřebiče AC, DC a FV elektrárna** (string, gPV, H1Z2Z2-K, přepěťová ochrana, odpojovač, střídač, AC vývod).
+- **Výkres**: vícepólové schéma ve výkresovém listu s rámem a razítkem, rastr 5 mm, barvy vodičů podle ČSN EN 60445, značky převzaté 1:1 z výkresů DWG uživatele.
+- **Zakázka** (`.kjz`) s více projekty, import a export projektu (`.kjp`), kusovník projektu i zakázky (tisk, PDF, CSV).
+- **Katalogy** OEZ, Eaton, Schrack, Siemens; aktualizace katalogu OEZ Minia z oficiálních PDF a cen Schrack z e-shopu výrobce; import ceníku CSV; vlastní ceny.
 
-Výsledky jsou orientační návrh. Projektant je musí ověřit podle platných norem a katalogů výrobců.
+### Ovládání
+
+| Akce | Ovládání |
+|---|---|
+| vložit spotřebič | klepnutí v paletě Komponenty, přetažení do výkresu, nebo nabídka Vložit |
+| vlastnosti | dvojklik na spotřebič, Enter, nebo tlačítko na liště |
+| přesun | tažení myší (přichytává na rastr 5 mm), šipky (Shift = 20 mm) |
+| odstranit / duplikovat | Delete / Ctrl+D |
+| zpět / znovu | Ctrl+Z / Ctrl+Y (všechny úpravy) |
+| zoom | Ctrl + kolečko, Ctrl+plus/minus, Ctrl+0 celá stránka; posun prostředním tlačítkem |
+| soubory | Ctrl+N nová zakázka, Ctrl+O otevřít, Ctrl+S uložit, Ctrl+P tisk kusovníku |
+
+Dialog vlastností má kartu s údaji o označení (zobrazené a úplné BMK, popis funkce, strana), tabulku *Vlastnost / Hodnota* s filtrem *Kategorie* a u spotřebičů karty *Artikly* a *Výsledky*; tlačítka OK, Storno a Převzít.
 
 ## Struktura
 
 | Cesta | Obsah |
 |---|---|
-| `src/` | aplikace (HTML, CSS, JS) sdílená Windows i Android verzí |
-| `src/engine.js` | výpočetní jádro (čisté funkce, testovatelné v Node.js) |
-| `src/csn.js` | značky převedené z DWG výkresů (generovaný soubor) |
-| `src/data.js` | databáze přístrojů a kabelů |
-| `main.js`, `preload.js`, `oez-parse.js` | hlavní proces Electronu (soubory, tisk do PDF, aktualizace katalogu OEZ) |
-| `test/` | jednotkové testy jádra, maticový test a test rozhraní |
-| `build/` | ikona, úprava exe po sestavení a instalátor NSIS |
-| `android/` | projekt Capacitor pro Android |
+| `src/Kj.Core/` | výpočetní jádro a model (knihovna .NET bez UI): `Engine.cs` tabulky a výpočty norem, `Calc.cs` návrh a kontroly obvodů, `Model.cs` definice a datový model, `Schematic.cs` a `Scene.cs` výkres jako vektorová scéna, `Session.cs` zakázka, soubory, kusovník, CSV, `Online.cs` katalogy výrobců, `Data/` databáze přístrojů a značky ČSN |
+| `src/Kj.App/` | aplikace WPF: hlavní okno, dialog vlastností, výkresový prvek `SheetView`, panely, tisk, autotest rozhraní |
+| `tests/Kj.Tests/` | testy jádra a shody s verzí 1.6.0 (`ref-1.6.0.json.gz`, `draw-1.6.0.json.gz`) |
+| `installer/installer.nsi` | instalátor NSIS |
+| `build.sh`, `build.ps1` | sestavení instalátoru a přenosné verze |
+| `.github/workflows/windows.yml` | sestavení, testy a autotest rozhraní na Windows runneru, artefakty ke stažení |
 
-## Windows (Electron)
+Soubory zakázek a projektů i uložená data uživatele mají stejný formát jako ve verzi 1.x; instalovaná verze používá stejné umístění dat (`%APPDATA%\Konfigurátor jištění a kabeláže\db-user.json`), takže rozpracovaná zakázka, vlastní ceny a aktualizované katalogy zůstanou zachované.
 
-```bash
-npm install
-npm start          # spuštění
-npm run dist       # portable .exe, .zip a instalátor do dist/
-npm run dist:setup # jen instalátor (…-setup.exe)
+## Sestavení
+
+Ve Windows (PowerShell, potřebuje .NET SDK 10 a NSIS 3):
+
+```powershell
+.\build.ps1
 ```
 
-Instalátor (`build/installer.nsi`) se překládá programem makensis, který si stáhne electron-builder do své cache; skript `build/make-setup.js` ho najde sám, případně lze cestu zadat v proměnné `MAKENSIS`. Instaluje se jen pro aktuálního uživatele (bez práv správce) do `%LOCALAPPDATA%\Programs\Konfigurator jisteni`, se zástupcem v nabídce Start, volitelně na ploše, a s odinstalátorem v Nastavení → Aplikace. Uživatelská data v `%APPDATA%` odinstalace ponechá. Instalátor není digitálně podepsaný, takže Windows SmartScreen při prvním spuštění zobrazí varování.
+V Linuxu (potřebuje .NET SDK 10 s podporou Windows Desktop a `makensis`):
+
+```bash
+./build.sh
+```
+
+Výstupy jsou ve složce `dist/`. Vývoj ve Visual Studiu 2022/2026: otevřete `KonfiguratorJisteni.sln`, spouštěcí projekt `Kj.App`.
 
 ## Testy
 
-Testy rozhraní potřebují Playwright s prohlížečem Chromium:
-
 ```bash
-npm install --no-save playwright && npx playwright install chromium
-npm test
+dotnet test tests/Kj.Tests
 ```
 
-- `test/engine.test.js` ověřuje výpočty proti hodnotám tabulek norem:
-  - Iz a korekce;
-  - úbytek napětí;
-  - Zs·Ia v TN, IT a TT;
-  - pojistky gG;
-  - FV string.
-- `test/selftest.js` je maticový test: 5 soustav × 4 napájení × 2 kategorie × 3 druhy jištění se všemi spotřebiči. Kontroluje pravidla soustav a že ve výkresu nejsou neplatné hodnoty.
-- `test/ui.test.js` ovládá aplikaci jako uživatel: lišta, menu, dialogy, klávesnice, tabletové rozlišení.
+| Test | Rozsah |
+|---|---|
+| `EngineTests` | 17 jednotkových testů jádra proti tabulkám norem (Iz a korekce, úbytek, Zs·Ia v TN/IT/TT, gG, FV string) |
+| `ParityTests` | výsledky návrhu shodné s verzí 1.6.0: 5 soustav × 4 napájení × 2 kategorie × 3 druhy jištění se všemi spotřebiči (120 kombinací, 2 820 spotřebičů – vyhovění, Ib, jištění, chránič, kabel, ΔU, všechny texty kontrol, kusovník, ceny, poloha, souhrn) |
+| `DrawingTests` | výkres shodný s verzí 1.6.0 (texty a jejich poloha, rozměr listu; 80 kombinací), pravidla soustav ve výkresu, TT s velkým RA, migrace projektu v1.5, uložení a otevření zakázky, import ceníku CSV, parser katalogu OEZ |
 
-## Android (tablet)
+Autotest rozhraní na Windows: `Konfigurator.exe --selftest <složka>` projde hlavní funkce (vložení všech spotřebičů, výkres AC/DC, panely, dialogy vlastností, správa výrobků, téma, zpět/znovu, uložení a otevření, kusovník a tisková sestava), uloží snímky oken a protokol `report.txt`. Používá dočasné úložiště a data uživatele nemění. Workflow `windows.yml` ho spouští při každém odeslání změn.
 
-Potřebujete Node.js 20 nebo novější, JDK 21 a Android SDK (proměnná `ANDROID_HOME`).
+## Zásady a omezení
 
-```bash
-cd android
-npm install
-npm run apk        # zkopíruje ../src do www/, provede cap sync a sestaví debug APK
-```
-
-Hotové APK najdete v `android/android/app/build/outputs/apk/debug/app-debug.apk`.
-
-## Licence a zdroje
-
-- Ikony Lucide, licence ISC – viz `src/LICENSE-lucide.txt`.
-- Katalogové údaje a ceny pocházejí z veřejných katalogů a e-shopů výrobců. Kódy sestavené z objednacího klíče je nutné před objednáním ověřit.
+- Rozhraní je inspirované CAD aplikacemi, ale nepoužívá značku, logo, název ani ikony EPLAN; ikony jsou systémové (Segoe Fluent Icons) a značky ve výkresu pocházejí z výkresů uživatele nebo jsou nakreslené podle IEC 60617.
+- Čísla článků a tabulek norem jsou uváděna jen ověřená; S-čísla IEC 60617 se neuvádějí.
+- Ceny a objednací kódy pocházejí z veřejných katalogů a e-shopů výrobců; kódy sestavené z objednacího klíče je nutné před objednáním ověřit.
+- Instalátor ani aplikace nejsou digitálně podepsané, takže Windows SmartScreen zobrazí varování (*Další informace → Přesto spustit*).
+- Datasheety se otevírají ve výchozím prohlížeči PDF nebo webovém prohlížeči (aplikace sama webový obsah nezobrazuje).
+- PDF kusovníku vzniká tiskem na tiskárnu *Microsoft Print to PDF*, která je součástí Windows.

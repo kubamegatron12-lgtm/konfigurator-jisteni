@@ -230,7 +230,7 @@ public sealed class PropertiesDialog : Window
                         if (TryNum(tb.Text, out var v)) { tb.ClearValue(Control.BorderBrushProperty); if (Set(f, v)) UpdateInfo(); }
                         else tb.SetResourceReference(Control.BorderBrushProperty, "KjBad");
                     };
-                    tb.LostKeyboardFocus += (_, _) => { if (Sig() != sig) Dispatcher.BeginInvoke(new Action(RenderTable)); else UpdateHelp(); };
+                    tb.LostKeyboardFocus += (_, _) => NumCommitted();
                     tb.PreviewKeyDown += (_, e) =>
                     {
                         if (e.Key is Key.Up or Key.Down && f.Step != null && TryNum(tb.Text, out var v))
@@ -250,7 +250,8 @@ public sealed class PropertiesDialog : Window
                 }
         }
     }
-    void UpdateHelp() { /* nápovědy se obnoví při dalším vykreslení tabulky */ }
+    /// <summary>Po dokončení zápisu čísla: změní-li se zobrazené vlastnosti (např. Lmain při Np > 1), tabulka se překreslí.</summary>
+    void NumCommitted() { if (Sig() != sig) Dispatcher.BeginInvoke(new Action(RenderTable)); }
 
     /// <summary>Zápis hodnoty do konceptu včetně navazujících úprav (jako ve verzi 1.x).</summary>
     bool Set(Field f, object v)
@@ -351,7 +352,7 @@ public sealed class PropertiesDialog : Window
     internal void TestEdit()
     {
         var tb = table.Children.OfType<Border>().Select(b => b.Child).OfType<StackPanel>().SelectMany(sp => sp.Children.OfType<TextBox>()).FirstOrDefault(t => t.Tag is Field f && f.T == "num");
-        if (tb != null && TryNum(tb.Text, out var v)) { tb.Text = NumText(Math.Round(v * 1.1 + 1, 2)); tb.RaiseEvent(new RoutedEventArgs(UIElement.LostKeyboardFocusEvent)); }
+        if (tb != null && TryNum(tb.Text, out var v)) { tb.Text = NumText(Math.Round(v * 1.1 + 1, 2)); NumCommitted(); }
         var cb = table.Children.OfType<Border>().Select(b => b.Child).OfType<StackPanel>().SelectMany(sp => sp.Children.OfType<ComboBox>()).FirstOrDefault(c => c.IsEnabled && c.Items.Count > 1);
         if (cb != null) cb.SelectedIndex = (cb.SelectedIndex + 1) % cb.Items.Count;
     }
