@@ -1,6 +1,7 @@
+/target
+/dist
 node_modules/
-dist/
-android/www/
+legacy/android/www/
 *.log
 .DS_Store
 Thumbs.db
