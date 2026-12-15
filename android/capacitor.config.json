@@ -1,3 +1,0 @@
-{ "appId": "cz.konfigurator.jisteni", "appName": "Konfigurátor jištění", "webDir": "www",
-  "android": { "allowMixedContent": false },
-  "plugins": { "CapacitorHttp": { "enabled": false } } }

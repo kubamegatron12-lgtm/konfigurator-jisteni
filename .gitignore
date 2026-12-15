@@ -1,6 +1,6 @@
-node_modules/
+bin/
+obj/
 dist/
-android/www/
-*.log
-.DS_Store
-Thumbs.db
+*.user
+.vs/
+TestResults/
