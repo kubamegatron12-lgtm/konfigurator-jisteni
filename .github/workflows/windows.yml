@@ -47,22 +47,3 @@ jobs:
         with:
           name: autotest-snimky
           path: shots/
-
-  snimky:
-    needs: build
-    if: always()
-    runs-on: windows-latest
-    strategy:
-      matrix:
-        name: [start, vykres-ac, vyber, panel-list, panel-bom, dialog-ac, dialog-prj, dialog-ac-vysledky, sprava-vyrobku, svetle, tisk-kusovniku, vykres-dc]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: autotest-snimky
-          path: shots
-      - { name: Snímek 1, shell: pwsh, env: { SHOT_STEP: '0' }, run: './ci/shots.ps1 -Name ${{ matrix.name }}' }
-      - { name: Snímek 2, shell: pwsh, env: { SHOT_STEP: '1' }, run: './ci/shots.ps1 -Name ${{ matrix.name }}' }
-      - { name: Snímek 3, shell: pwsh, env: { SHOT_STEP: '2' }, run: './ci/shots.ps1 -Name ${{ matrix.name }}' }
-      - { name: Snímek 4, shell: pwsh, env: { SHOT_STEP: '3' }, run: './ci/shots.ps1 -Name ${{ matrix.name }}' }
-      - { name: Snímek 5, shell: pwsh, env: { SHOT_STEP: '4' }, run: './ci/shots.ps1 -Name ${{ matrix.name }}' }

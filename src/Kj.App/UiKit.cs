@@ -220,12 +220,14 @@ public static class UiKit
             AutoGenerateColumns = false, IsReadOnly = true, CanUserAddRows = false, CanUserDeleteRows = false, CanUserResizeRows = false, HeadersVisibility = DataGridHeadersVisibility.Column,
             SelectionMode = DataGridSelectionMode.Single, SelectionUnit = DataGridSelectionUnit.FullRow, GridLinesVisibility = DataGridGridLinesVisibility.Horizontal,
             RowHeaderWidth = 0, EnableRowVirtualization = true, BorderThickness = new Thickness(0), CanUserSortColumns = true,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MinColumnWidth = 24,
         };
         VirtualizingPanel.SetIsVirtualizing(dg, true);
         foreach (var c in cols)
         {
             var col = new DataGridTextColumn { Header = c.Header, Binding = new System.Windows.Data.Binding(c.Path) };
-            if (!double.IsNaN(c.Width)) col.Width = c.Width < 0 ? new DataGridLength(-c.Width, DataGridLengthUnitType.Star) : new DataGridLength(c.Width);
+            // pevné šířky (sloupec „*“ by v úzkém panelu stlačil ostatní sloupce); záporná šířka = široký sloupec
+            if (!double.IsNaN(c.Width)) col.Width = new DataGridLength(c.Width < 0 ? -c.Width * 320 : c.Width);
             var st = new Style(typeof(TextBlock));
             st.Setters.Add(new Setter(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center));
             st.Setters.Add(new Setter(TextBlock.MarginProperty, new Thickness(4, 2, 4, 2)));

@@ -190,6 +190,7 @@ public partial class MainWindow
     void BuildDocTabs()
     {
         foreach (var t in new[] { tabAc, tabDc, tabDb, tabUpd }) DocTabs.Items.Add(t);
+        DocTabs.SizeChanged += (_, e) => { if ((e.PreviousSize.Width > 560) != (e.NewSize.Width > 560)) RenderDocTabs(); };
         tabDb.Content = BuildDbView(); tabUpd.Content = BuildUpdView();
         DocTabs.SelectionChanged += (_, e) =>
         {
@@ -200,7 +201,7 @@ public partial class MainWindow
     }
     static object TabHeader(string glyph, string text, Action? close)
     {
-        var sp = new StackPanel { Orientation = Orientation.Horizontal };
+        var sp = new StackPanel { Orientation = Orientation.Horizontal, ToolTip = text };
         sp.Children.Add(UiKit.Glyph(glyph, 13, "KjBad"));
         sp.Children.Add(new TextBlock { Text = text, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
         if (close != null)
@@ -216,8 +217,9 @@ public partial class MainWindow
         try
         {
             var pc = S.Pcode(S.PRJ);
-            tabAc.Header = TabHeader(G_PAGE, $"=AC{pc}/1  Hlavní rozvod AC", null);
-            tabDc.Header = TabHeader(G_PAGE, $"=DC{pc}/2  Rozvod DC", null);
+            bool wide = DocTabs.ActualWidth == 0 || DocTabs.ActualWidth > 560;
+            tabAc.Header = TabHeader(G_PAGE, wide ? $"=AC{pc}/1  Hlavní rozvod AC" : $"=AC{pc}/1", null);
+            tabDc.Header = TabHeader(G_PAGE, wide ? $"=DC{pc}/2  Rozvod DC" : $"=DC{pc}/2", null);
             tabDb.Header = TabHeader(G_DB, "Správa výrobků", () => ShowTab("AC"));
             tabUpd.Header = TabHeader(G_UPD, "Aktualizace a ceníky", () => ShowTab("AC"));
             tabDb.Visibility = TAB == "db" ? Visibility.Visible : Visibility.Collapsed;
