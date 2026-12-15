@@ -88,10 +88,9 @@ pub fn ds_links(it: &DsOf) -> Vec<DsLink> {
                     Some(e) => vec![l(&format!("Eaton {e}"), format!("https://www.eaton.com/cz/cs-cz/skuPage.{e}.html"))],
                     None => vec![l("Vyhledat na eaton.com", format!("https://www.eaton.com/cz/cs-cz/site-search.html.searchTerm${c}.tabs$all.html"))],
                 },
-                "Schrack Technik" => vec![
-                    DsLink { l: "Datasheet Schrack".into(), u: d.doc.clone(), schrack: true },
-                    l("Datový list řady BM6", "https://image.schrackcdn.com/datenblaetter/h_bm61xxxx--_de.pdf".into()),
-                ],
+                "Schrack Technik" => {
+                    vec![DsLink { l: "Datasheet Schrack".into(), u: d.doc.clone(), schrack: true }, l("Datový list řady BM6", "https://image.schrackcdn.com/datenblaetter/h_bm61xxxx--_de.pdf".into())]
+                }
                 _ => vec![],
             }
         }
@@ -103,21 +102,12 @@ pub fn ds_html(its: &[DsOf]) -> String {
     if l.is_empty() {
         return String::new();
     }
-    let b: String = l
-        .iter()
-        .map(|x| format!("<button class=\"lbtn\" data-ds=\"{}\" data-schrack=\"{}\">{}{}</button>", esc(&x.u), if x.schrack { "1" } else { "" }, IC_DOC, esc(&x.l)))
-        .collect();
+    let b: String = l.iter().map(|x| format!("<button class=\"lbtn\" data-ds=\"{}\" data-schrack=\"{}\">{}{}</button>", esc(&x.u), if x.schrack { "1" } else { "" }, IC_DOC, esc(&x.l))).collect();
     format!("<div class=\"links\">{b}</div>")
 }
 
 pub fn kv(k: &str, v: &str, sub: &str, hl: bool) -> String {
-    format!(
-        "<div class=\"k\">{}</div><div class=\"v{}\">{}{}</div>",
-        esc(k),
-        if hl { " hl" } else { "" },
-        v,
-        if sub.is_empty() { String::new() } else { format!(" <small>{}</small>", esc(sub)) }
-    )
+    format!("<div class=\"k\">{}</div><div class=\"v{}\">{}{}</div>", esc(k), if hl { " hl" } else { "" }, v, if sub.is_empty() { String::new() } else { format!(" <small>{}</small>", esc(sub)) })
 }
 pub fn meter(lab: &str, val: f64, max: f64, txt: &str) -> String {
     let p = (val / max).min(1.25);
@@ -159,7 +149,9 @@ pub fn msg_icon(cls: &str) -> &'static str {
 }
 pub fn msg_rows(l: &[Msg]) -> String {
     l.iter()
-        .map(|m| format!("<tr><td class=\"ic\"><span class=\"mi {}\">{}</span></td><td><b>{}</b></td><td>{}</td><td class=\"std\">{}</td></tr>", m.cls, msg_icon(m.cls), esc(&m.t), esc(&m.p), esc(&m.std)))
+        .map(|m| {
+            format!("<tr><td class=\"ic\"><span class=\"mi {}\">{}</span></td><td><b>{}</b></td><td>{}</td><td class=\"std\">{}</td></tr>", m.cls, msg_icon(m.cls), esc(&m.t), esc(&m.p), esc(&m.std))
+        })
         .collect()
 }
 pub fn verdict_tag(ok: bool) -> &'static str {
@@ -594,12 +586,8 @@ pub fn rcd_req(s: &AcS) -> Req {
 /// Kandidáti pro ruční volbu chrániče.
 pub fn rcd_cands(db: &Db, s: &AcS) -> Vec<Dev> {
     let n = s.n();
-    let mut v: Vec<Dev> = db
-        .rcd
-        .iter()
-        .filter(|x| (x.kind == "RCCB" && (x.p == n.rp || (n.rp == "2" && x.p == "4" && x.t == "B"))) || (x.kind == "RCBO" && s.i.prot == "mcb" && n.ph == 1))
-        .cloned()
-        .collect();
+    let mut v: Vec<Dev> =
+        db.rcd.iter().filter(|x| (x.kind == "RCCB" && (x.p == n.rp || (n.rp == "2" && x.p == "4" && x.t == "B"))) || (x.kind == "RCBO" && s.i.prot == "mcb" && n.ph == 1)).cloned().collect();
     v.sort_by(|a, b| cmp_cs(&a.m, &b.m).then(cmp_cs(&a.kind, &b.kind)).then(tr(&a.t).unwrap_or(0).cmp(&tr(&b.t).unwrap_or(0))).then(cmp_f(a.in_, b.in_)));
     v
 }
@@ -632,19 +620,9 @@ fn pick_rcd(db: &Db, s: &AcS, m: &str, br: &Prot, req: &Req) -> Rc {
     }
     let ti = |t: &str| types.iter().position(|x| *x == t).map(|i| i as i32).unwrap_or(-1);
     for mm in &mlist {
-        let mut c: Vec<&Dev> = db
-            .rcd
-            .iter()
-            .filter(|x| &x.m == mm && x.kind == "RCCB" && x.in_ >= br.d.in_ && types.contains(&x.t.as_str()) && (x.p == n.rp || (x.t == "B" && x.p == "4")))
-            .collect();
+        let mut c: Vec<&Dev> = db.rcd.iter().filter(|x| &x.m == mm && x.kind == "RCCB" && x.in_ >= br.d.in_ && types.contains(&x.t.as_str()) && (x.p == n.rp || (x.t == "B" && x.p == "4"))).collect();
         let price = |x: &Dev| db.rcd_price(x).vat.unwrap_or(1e9);
-        c.sort_by(|a, b| {
-            ti(&a.t)
-                .cmp(&ti(&b.t))
-                .then(((a.p != n.rp) as i32).cmp(&((b.p != n.rp) as i32)))
-                .then(cmp_f(a.in_, b.in_))
-                .then(cmp_f(price(a), price(b)))
-        });
+        c.sort_by(|a, b| ti(&a.t).cmp(&ti(&b.t)).then(((a.p != n.rp) as i32).cmp(&((b.p != n.rp) as i32))).then(cmp_f(a.in_, b.in_)).then(cmp_f(price(a), price(b))));
         if let Some(r) = c.first() {
             let mut rc = Rc::of(r, db.rcd_price(r));
             let notes = [
@@ -763,7 +741,17 @@ fn ac_eval(db: &Db, s: &AcS, m0: &str, ib: f64, req: &Req, ov: bool) -> Option<A
         s: cs.row.s,
         ..Cable::default()
     });
-    let cab = Cab { r: cs.row.clone(), up: cs.up, base: cs.base.clone(), manual: cs.manual, name: row.name.clone(), fam: row.fam.clone(), fmt: row.fmt.clone(), art: row.art.clone(), pr: db.cable_price(&row) };
+    let cab = Cab {
+        r: cs.row.clone(),
+        up: cs.up,
+        base: cs.base.clone(),
+        manual: cs.manual,
+        name: row.name.clone(),
+        fam: row.fam.clone(),
+        fmt: row.fmt.clone(),
+        art: row.art.clone(),
+        pr: db.cable_price(&row),
+    };
     let icn = p_icn;
     let d = cs.row.disc;
     let ground = !(s.i.install_method == "D1" && !fam.ground);
@@ -798,30 +786,7 @@ fn ac_eval(db: &Db, s: &AcS, m0: &str, ib: f64, req: &Req, ov: bool) -> Option<A
     }
     b.push(cab.pr.mul(s.i.length));
     let tp = sum_pr(&b);
-    Some(AcR {
-        m,
-        pch: p_ch,
-        br,
-        rc,
-        cab,
-        icn,
-        d,
-        tt_ok,
-        pass,
-        total: tp.vat,
-        pst: tp.st,
-        up_b,
-        c,
-        ground,
-        ia,
-        ia_t,
-        ia_est,
-        in_: i_n,
-        ieff,
-        has_r,
-        type_ok,
-        manual: false,
-    })
+    Some(AcR { m, pch: p_ch, br, rc, cab, icn, d, tt_ok, pass, total: tp.vat, pst: tp.st, up_b, c, ground, ia, ia_t, ia_est, in_: i_n, ieff, has_r, type_ok, manual: false })
 }
 
 /// Výsledek návrhu AC obvodu (`computeAc`).
@@ -851,12 +816,7 @@ pub fn compute_ac(db: &Db, s: &AcS) -> AcComp {
     let req = rcd_req(s);
     let names: Vec<String> = if s.mfr_mode == "fixed" { vec![s.manufacturer.clone()] } else { db.mfrs_for(&s.i.prot) };
     let mut rows: Vec<AcR> = names.iter().filter_map(|m| ac_eval(db, s, m, ib, &req, false)).collect();
-    rows.sort_by(|a, b| {
-        (b.pass as i32)
-            .cmp(&(a.pass as i32))
-            .then((a.total.is_none() as i32).cmp(&(b.total.is_none() as i32)))
-            .then(cmp_f(a.total.unwrap_or(0.0), b.total.unwrap_or(0.0)))
-    });
+    rows.sort_by(|a, b| (b.pass as i32).cmp(&(a.pass as i32)).then((a.total.is_none() as i32).cmp(&(b.total.is_none() as i32))).then(cmp_f(a.total.unwrap_or(0.0), b.total.unwrap_or(0.0))));
     let mut r = rows.first().cloned();
     if !s.i.sel_br.is_empty() || !s.i.sel_rcd.is_empty() || !s.i.sel_cab.is_empty() {
         let m = rows.first().map(|x| x.m.clone()).filter(|m| !m.is_empty()).or_else(|| names.first().cloned()).unwrap_or_default();
@@ -1127,7 +1087,17 @@ fn ac_bom_lines(r: &AcR, s: &AcS, num: &str) -> Vec<BomLine> {
             l.push(bl(format!("-F{num}"), format!("Pojistková vložka gG {} A, {}", js_num(br.d.in_), br.d.size), &br.d.m, &br.d.code, &br.d.ord, br.q, "ks", Some(&br.pr), &br.d.ver));
             if let Some(h) = &br.holder {
                 l.push(if h.generic {
-                    bl(format!("-F{num}"), format!("Pojistkový spodek {} komplet ({})", br.d.size, h.note), &br.d.m, &format!("{} – spodek {}", br.d.s, br.d.size), "", h.q, "ks", Some(&h.pr), "obecné")
+                    bl(
+                        format!("-F{num}"),
+                        format!("Pojistkový spodek {} komplet ({})", br.d.size, h.note),
+                        &br.d.m,
+                        &format!("{} – spodek {}", br.d.s, br.d.size),
+                        "",
+                        h.q,
+                        "ks",
+                        Some(&h.pr),
+                        "obecné",
+                    )
                 } else {
                     bl(format!("-F{num}"), format!("Pojistkový odpínač {} {}P", h.d.s, h.d.p), &h.d.m, &h.d.code, &h.d.ord, 1.0, "ks", Some(&h.pr), &h.d.ver)
                 });
@@ -1205,11 +1175,7 @@ pub fn eval_ac(db: &Db, p: &Project, it: &Item) -> Ev {
         let m = msg(
             "bad",
             "Návrh nelze provést",
-            format!(
-                "Výrobce {} nemá v databázi {}.",
-                s.manufacturer,
-                if s.i.prot == "mcb" { format!("jistič {}P s charakteristikou {}", n.p, s.i.trip_char) } else { "zvolený typ pojistek".into() }
-            ),
+            format!("Výrobce {} nemá v databázi {}.", s.manufacturer, if s.i.prot == "mcb" { format!("jistič {}P s charakteristikou {}", n.p, s.i.trip_char) } else { "zvolený typ pojistek".into() }),
             "",
         );
         ev.kpis = kv("Proud Ib", &format!("{} A", fmt(ib, 2)), "", false);
@@ -1294,7 +1260,11 @@ pub fn eval_ac(db: &Db, p: &Project, it: &Item) -> Ev {
             ];
             rows.extend(up_row);
             rows.push(row("Zdroj ceny", src_link(&br.pr)));
-            let extra = if br.d.m == "Schrack Technik" { format!("<div class=\"links\"><button class=\"lbtn\" data-live=\"{}\">↻ Aktuální cena z e-shopu</button></div>", esc(&br.d.code)) } else { String::new() };
+            let extra = if br.d.m == "Schrack Technik" {
+                format!("<div class=\"links\"><button class=\"lbtn\" data-live=\"{}\">↻ Aktuální cena z e-shopu</button></div>", esc(&br.d.code))
+            } else {
+                String::new()
+            };
             reco += &dev_block(
                 &format!("-F{num}"),
                 &format!("Jistič · {} {}", br.d.m, br.d.s),
@@ -1537,13 +1507,7 @@ pub fn eval_ac(db: &Db, p: &Project, it: &Item) -> Ev {
         c.push(msg(
             disc_cls,
             "Samočinné odpojení",
-            format!(
-                "{} (t ≤ {} s{}){}",
-                zs_txt(format!("U0 {} V", js_num(n.u0))),
-                t,
-                if r.ia_est { "; Ia gG odhadem z bran IEC 60269-1 – ověřte v charakteristice výrobce" } else { "" },
-                by_rcd
-            ),
+            format!("{} (t ≤ {} s{}){}", zs_txt(format!("U0 {} V", js_num(n.u0))), t, if r.ia_est { "; Ia gG odhadem z bran IEC 60269-1 – ověřte v charakteristice výrobce" } else { "" }, by_rcd),
             "ČSN 33 2000-4-41, tab. 41.1",
         ));
     }
@@ -1593,7 +1557,11 @@ pub fn eval_ac(db: &Db, p: &Project, it: &Item) -> Ev {
             c.push(msg(
                 "warn",
                 format!("{nm} (gG)"),
-                format!("Zvolena gG ≥ 2·Ib (orientační). Pro motory jsou vhodné pojistky aM nebo motorový spouštěč – ověřte v charakteristice při záběrovém proudu ~{}·Ib = {} A.", js_num(ist), fmt(ist * ib, 0)),
+                format!(
+                    "Zvolena gG ≥ 2·Ib (orientační). Pro motory jsou vhodné pojistky aM nebo motorový spouštěč – ověřte v charakteristice při záběrovém proudu ~{}·Ib = {} A.",
+                    js_num(ist),
+                    fmt(ist * ib, 0)
+                ),
                 "ČSN EN 60947-4-1",
             ));
         } else {
@@ -1719,7 +1687,15 @@ pub fn eval_dc(db: &Db, it: &Item) -> Ev {
                 rows.push(row("Předimenzováno", format!("z {} A", js_num(rr.base_in.unwrap_or(f64::NAN)))));
             }
             rows.push(row("Poznámka", "<small>polarizovaný přístroj – dodržte polaritu</small>"));
-            dev_block(&format!("-F{num}"), &format!("DC jistič · {} {}", b.m, b.s), &rows, Some(&Ov { key: ov("selBr"), val: s.sel_br.clone(), opts: br_opts.clone() }), &[DsOf::Dev(b)], "", rr.pr.as_ref())
+            dev_block(
+                &format!("-F{num}"),
+                &format!("DC jistič · {} {}", b.m, b.s),
+                &rows,
+                Some(&Ov { key: ov("selBr"), val: s.sel_br.clone(), opts: br_opts.clone() }),
+                &[DsOf::Dev(b)],
+                "",
+                rr.pr.as_ref(),
+            )
         }
         None => {
             let st = if poles.is_some() {
@@ -1754,7 +1730,17 @@ pub fn eval_dc(db: &Db, it: &Item) -> Ev {
             c.push(msg(
                 if dc >= s.u && b.icn >= s.ik { "ok" } else { "bad" },
                 "DC napětí a vypínací schopnost",
-                format!("{} {}P: DC {} V {} {} V, Icn {} kA {} {} kA", b.s, b.p, js_num(dc), if dc >= s.u { "≥" } else { "<" }, js_num(s.u), js_num(b.icn), if b.icn >= s.ik { "≥" } else { "<" }, fmt(s.ik, 1)),
+                format!(
+                    "{} {}P: DC {} V {} {} V, Icn {} kA {} {} kA",
+                    b.s,
+                    b.p,
+                    js_num(dc),
+                    if dc >= s.u { "≥" } else { "<" },
+                    js_num(s.u),
+                    js_num(b.icn),
+                    if b.icn >= s.ik { "≥" } else { "<" },
+                    fmt(s.ik, 1)
+                ),
                 "ČSN EN 60898-2",
             ));
             c.push(msg(if ib <= i_n { "ok" } else { "bad" }, "Ib ≤ In", format!("{} A ≤ {} A", fmt(ib, 2), js_num(i_n)), "ČSN 33 2000-4-43"));
@@ -1764,7 +1750,12 @@ pub fn eval_dc(db: &Db, it: &Item) -> Ev {
     match cs {
         Some(cc) => {
             c.push(msg(if i_n <= cc.row.izk { "ok" } else { "bad" }, "In ≤ Iz,kor", format!("{} A ≤ {} A", fmt(i_n, 1), fmt(cc.row.izk, 1)), "ČSN 33 2000-4-43"));
-            c.push(msg(if cc.row.du <= s.max_drop { "ok" } else { "bad" }, "Úbytek napětí DC", format!("ΔU = 2·I·L·ρ/(S·U) = {} % ≤ {} %", fmt(cc.row.du, 2), fmt(s.max_drop, 1)), "ČSN 33 2000-5-52, 525"));
+            c.push(msg(
+                if cc.row.du <= s.max_drop { "ok" } else { "bad" },
+                "Úbytek napětí DC",
+                format!("ΔU = 2·I·L·ρ/(S·U) = {} % ≤ {} %", fmt(cc.row.du, 2), fmt(s.max_drop, 1)),
+                "ČSN 33 2000-5-52, 525",
+            ));
         }
         None => c.push(msg("bad", "Vodič", "Žádný průřez do 120 mm² nevyhovuje.", "ČSN 33 2000-5-52")),
     }
@@ -1912,7 +1903,12 @@ pub fn eval_pv(db: &Db, p: &Project, it: &Item) -> Ev {
         },
         "ČSN 33 2000-7-712, IEC 62548",
     ));
-    c.push(msg(if cab.izk >= r.req_i { "ok" } else { "bad" }, "Zatížitelnost H1Z2Z2-K", format!("Iz,kor = {} A (kθ {}) ≥ {} A", fmt(cab.izk, 1), fmt(r.kta, 2), fmt(r.req_i, 1)), "ČSN EN 50618, tab. A.3"));
+    c.push(msg(
+        if cab.izk >= r.req_i { "ok" } else { "bad" },
+        "Zatížitelnost H1Z2Z2-K",
+        format!("Iz,kor = {} A (kθ {}) ≥ {} A", fmt(cab.izk, 1), fmt(r.kta, 2), fmt(r.req_i, 1)),
+        "ČSN EN 50618, tab. A.3",
+    ));
     c.push(msg(if cab.du <= s.max_drop { "ok" } else { "warn" }, "Úbytek na stringu", format!("{} % ≤ {} % (Imp, 2·L)", fmt(cab.du, 2), fmt(s.max_drop, 1)), "doporučení ≤ 1 %"));
     c.push(match ar {
         Some(a) => msg(
@@ -2056,7 +2052,17 @@ pub fn eval_pv(db: &Db, p: &Project, it: &Item) -> Ev {
         bom.push(bl(format!("-W{num}.2"), format!("Solární kabel H1Z2Z2-K 1×{}", sz(m.s)), "—", &format!("H1Z2Z2-K 1x{}", sz(m.s)), "", 2.0 * s.lmain, "m", Some(&pr), ""));
     }
     if let (true, Some(f)) = (r.fuse_needed, r.fuse) {
-        bom.push(bl(format!("-F{num}.1"), format!("Pojistková vložka gPV {} A 10×38, ≥ {} V DC (+ odpínač)", js_num(f), js_num(ul)), "—", &format!("gPV {} A 10x38", js_num(f)), "", 2.0 * s.np, "ks", None, "obecné"));
+        bom.push(bl(
+            format!("-F{num}.1"),
+            format!("Pojistková vložka gPV {} A 10×38, ≥ {} V DC (+ odpínač)", js_num(f), js_num(ul)),
+            "—",
+            &format!("gPV {} A 10x38", js_num(f)),
+            "",
+            2.0 * s.np,
+            "ks",
+            None,
+            "obecné",
+        ));
     }
     bom.push(bl(format!("-F{num}.2"), format!("Přepěťová ochrana DC T2, Ucpv ≥ {} V", js_num(ucpv)), "—", &format!("SPD T2 DC {} V", js_num(ucpv)), "", 1.0, "ks", None, "obecné"));
     bom.push(bl(

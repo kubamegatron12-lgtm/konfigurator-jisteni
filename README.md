@@ -1,9 +1,10 @@
 # Konfigurátor jištění a kabeláže
 
 Aplikace pro návrh jištění, proudových chráničů a kabelů koncových obvodů nízkého napětí podle ČSN / IEC.
-Pro Windows je to aplikace v Electronu, pro Android tablet aplikace v Capacitoru. Obě verze sdílejí stejný kód ve složce `src/`.
+Od verze 2.0 je celá napsaná v Rustu: výpočetní jádro (`kj-core`) i rozhraní (`kj-app`, framework Dioxus, zobrazení přes Microsoft Edge WebView2).
+Původní verze 1.6 (Electron + Capacitor) je zachována ve složce `legacy/`.
 
-Verze **1.6.0**
+Verze **2.0.0** – Windows 10/11 x64
 
 ## Funkce
 
@@ -39,57 +40,59 @@ Výsledky jsou orientační návrh. Projektant je musí ověřit podle platných
 
 | Cesta | Obsah |
 |---|---|
-| `src/` | aplikace (HTML, CSS, JS) sdílená Windows i Android verzí |
-| `src/engine.js` | výpočetní jádro (čisté funkce, testovatelné v Node.js) |
-| `src/csn.js` | značky převedené z DWG výkresů (generovaný soubor) |
-| `src/data.js` | databáze přístrojů a kabelů |
-| `main.js`, `preload.js`, `oez-parse.js` | hlavní proces Electronu (soubory, tisk do PDF, aktualizace katalogu OEZ) |
-| `test/` | jednotkové testy jádra, maticový test a test rozhraní |
-| `build/` | ikona, úprava exe po sestavení a instalátor NSIS |
-| `android/` | projekt Capacitor pro Android |
+| `crates/kj-core/` | výpočetní jádro bez závislosti na rozhraní: normy a tabulky, databáze přístrojů (`data/`), vyhodnocení spotřebičů, výběr přístrojů, kusovník, vícepólové schéma (SVG), soubory `.kjz`/`.kjp`, import ceníku CSV, zpracování katalogů OEZ a cen Schrack |
+| `crates/kj-core/tests/` | test shody s verzí 1.6 (`golden.rs`) proti výstupům původního JS jádra (`fixtures/`) |
+| `crates/kj-app/` | desktopová aplikace (Dioxus 0.7): stav a akce (`app.rs`), vykreslení oblastí okna (`view.rs`), formuláře dialogů (`forms.rs`), most událostí stránka → Rust (`bridge.rs`), soubory, síť a tisk do PDF (`platform.rs`) |
+| `crates/kj-app/assets/` | styly (shodné s 1.6), ikona, licence ikon Lucide |
+| `packaging/windows/` | instalátor NSIS a skript sestavení pro Windows |
+| `tools/golden/` | generátor referenčních dat z verze 1.6 |
+| `legacy/` | verze 1.6 (Electron, Capacitor) beze změn |
 
-## Windows (Electron)
+## Sestavení
 
-```bash
-npm install
-npm start          # spuštění
-npm run dist       # portable .exe, .zip a instalátor do dist/
-npm run dist:setup # jen instalátor (…-setup.exe)
+Potřebujete aktuální stabilní Rust (`rustup`; ověřeno s verzí 1.97).
+
+**Windows (nativně, MSVC):**
+
+```powershell
+cargo run -p kj-app                      # vývojové spuštění
+cargo build --release -p kj-app          # target\release\konfigurator-jisteni.exe
 ```
 
-Instalátor (`build/installer.nsi`) se překládá programem makensis, který si stáhne electron-builder do své cache; skript `build/make-setup.js` ho najde sám, případně lze cestu zadat v proměnné `MAKENSIS`. Instaluje se jen pro aktuálního uživatele (bez práv správce) do `%LOCALAPPDATA%\Programs\Konfigurator jisteni`, se zástupcem v nabídce Start, volitelně na ploše, a s odinstalátorem v Nastavení → Aplikace. Uživatelská data v `%APPDATA%` odinstalace ponechá. Instalátor není digitálně podepsaný, takže Windows SmartScreen při prvním spuštění zobrazí varování.
+**Linux → Windows (křížový překlad, MinGW-w64) včetně instalátoru:**
+
+```bash
+rustup target add x86_64-pc-windows-gnu
+sudo apt install mingw-w64 nsis zip      # makensis lze zadat i proměnnou MAKENSIS
+packaging/windows/build.sh
+```
+
+Výstupem jsou `dist/Konfigurator-jisteni-<verze>-setup.exe` (instalátor) a `dist/Konfigurator-jisteni-<verze>-win-x64.zip` (přenosná verze). Při překladu MinGW potřebuje aplikace vedle exe knihovnu `WebView2Loader.dll`; skript ji přibalí z crate `webview2-com-sys`.
+
+Instalátor (NSIS, čeština) instaluje jen pro aktuálního uživatele (bez práv správce) do `%LOCALAPPDATA%\Programs\Konfigurator jisteni`, se zástupcem v nabídce Start, volitelně na ploše, a s odinstalátorem v Nastavení → Aplikace. Při instalaci přes verzi 1.x odstraní soubory Electronu; spustitelný soubor má stejný název, takže zástupci zůstanou platní. Kontroluje přítomnost Microsoft Edge WebView2 Runtime postupem z dokumentace Microsoftu (hodnota `pv` klíče `EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}`); ve Windows 11 je runtime součástí systému. Instalátor ani exe nejsou digitálně podepsané, Windows SmartScreen proto při prvním spuštění zobrazí varování.
+
+**Linux (jen pro vývoj a testy):** potřebuje `libwebkit2gtk-4.1-dev`, `libgtk-3-dev` a `libxdo-dev`; `cargo run -p kj-app`.
+
+## Data
+
+- Nastavení, vlastní a aktualizované ceny, stažený katalog OEZ a rozpracovaná zakázka: `%APPDATA%\Konfigurátor jištění a kabeláže\db-user.json` – stejný soubor a formát jako ve verzi 1.6, data se převezmou automaticky. Proměnnou `KJ_STORE` lze použít jiný soubor.
+- Mezipaměť WebView2: `%LOCALAPPDATA%\KonfiguratorJisteni\WebView2` (odinstalace ji smaže, uživatelská data ponechá).
+- Soubory zakázek `.kjz` a projektů `.kjp` jsou zaměnitelné s verzí 1.6.
+- Síťové požadavky (katalog OEZ, ceny a datasheety Schrack) jdou jen na weby výrobců ze seznamu povolených serverů (`kj_core::oez::ALLOWED`), se systémovým úložištěm certifikátů a s proxy z proměnných prostředí.
 
 ## Testy
 
-Testy rozhraní potřebují Playwright s prohlížečem Chromium:
-
 ```bash
-npm install --no-save playwright && npx playwright install chromium
-npm test
+cargo test -p kj-core          # jednotkové testy + shoda s verzí 1.6 (golden)
+cargo test -p kj-app           # stav aplikace: vkládání, dialog, mazání/zpět, uložení a otevření, CSV, vykreslení všech pohledů
+cargo test -p kj-app -- --ignored   # síťový test cen Schrack (vyžaduje internet)
 ```
 
-- `test/engine.test.js` ověřuje výpočty proti hodnotám tabulek norem:
-  - Iz a korekce;
-  - úbytek napětí;
-  - Zs·Ia v TN, IT a TT;
-  - pojistky gG;
-  - FV string.
-- `test/selftest.js` je maticový test: 5 soustav × 4 napájení × 2 kategorie × 3 druhy jištění se všemi spotřebiči. Kontroluje pravidla soustav a že ve výkresu nejsou neplatné hodnoty.
-- `test/ui.test.js` ovládá aplikaci jako uživatel: lišta, menu, dialogy, klávesnice, tabletové rozlišení.
-
-## Android (tablet)
-
-Potřebujete Node.js 20 nebo novější, JDK 21 a Android SDK (proměnná `ANDROID_HOME`).
-
-```bash
-cd android
-npm install
-npm run apk        # zkopíruje ../src do www/, provede cap sync a sestaví debug APK
-```
-
-Hotové APK najdete v `android/android/app/build/outputs/apk/debug/app-debug.apk`.
+- `crates/kj-core/tests/golden.rs` porovnává vyhodnocení, výběr přístrojů, kusovník a SVG schéma s výstupy původního JS jádra pro všechny kombinace soustavy, napájení, kategorie a druhu jištění se všemi spotřebiči a pro 160 náhodně sestavených projektů.
+- Zpracování katalogových PDF OEZ dává stejný výsledek jako pdf.js ve verzi 1.6 (303 jističů a 50 chráničů/RCBO z 6 katalogů).
+- Pro test v reálném okně lze proměnnou `KJ_SELFTEST=<soubor.js>` spustit skript ve stránce aplikace; výsledek se zapíše do `KJ_SELFTEST_OUT` a aplikace se ukončí. `KJ_DEBUG=1` vypisuje zprávy mostu událostí.
 
 ## Licence a zdroje
 
-- Ikony Lucide, licence ISC – viz `src/LICENSE-lucide.txt`.
+- Ikony Lucide, licence ISC – viz `crates/kj-app/assets/LICENSE-lucide.txt`; seznam knihoven třetích stran je v distribuci v souboru `THIRD-PARTY.txt`.
 - Katalogové údaje a ceny pocházejí z veřejných katalogů a e-shopů výrobců. Kódy sestavené z objednacího klíče je nutné před objednáním ověřit.

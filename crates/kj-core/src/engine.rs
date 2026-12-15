@@ -52,7 +52,8 @@ pub fn method_label(k: &str) -> &'static str {
 
 const T_PVC_AIR: [(f64, f64); 11] = [(10.0, 1.22), (15.0, 1.17), (20.0, 1.12), (25.0, 1.06), (30.0, 1.0), (35.0, 0.94), (40.0, 0.87), (45.0, 0.79), (50.0, 0.71), (55.0, 0.61), (60.0, 0.5)];
 const T_PVC_GND: [(f64, f64); 9] = [(10.0, 1.1), (15.0, 1.05), (20.0, 1.0), (25.0, 0.95), (30.0, 0.89), (35.0, 0.84), (40.0, 0.77), (45.0, 0.71), (50.0, 0.63)];
-const T_X_AIR: [(f64, f64); 13] = [(10.0, 1.15), (15.0, 1.12), (20.0, 1.08), (25.0, 1.04), (30.0, 1.0), (35.0, 0.96), (40.0, 0.91), (45.0, 0.87), (50.0, 0.82), (55.0, 0.76), (60.0, 0.71), (65.0, 0.65), (70.0, 0.58)];
+const T_X_AIR: [(f64, f64); 13] =
+    [(10.0, 1.15), (15.0, 1.12), (20.0, 1.08), (25.0, 1.04), (30.0, 1.0), (35.0, 0.96), (40.0, 0.91), (45.0, 0.87), (50.0, 0.82), (55.0, 0.76), (60.0, 0.71), (65.0, 0.65), (70.0, 0.58)];
 const T_X_GND: [(f64, f64); 11] = [(10.0, 1.07), (15.0, 1.04), (20.0, 1.0), (25.0, 0.96), (30.0, 0.93), (35.0, 0.89), (40.0, 0.85), (45.0, 0.8), (50.0, 0.76), (55.0, 0.71), (60.0, 0.65)];
 const G_BUNCHED: [f64; 9] = [1.0, 0.8, 0.7, 0.65, 0.6, 0.57, 0.54, 0.52, 0.5];
 const G_TRAY: [f64; 9] = [1.0, 0.88, 0.82, 0.77, 0.75, 0.73, 0.73, 0.72, 0.72];
@@ -272,9 +273,25 @@ pub fn norm_types(fmt: &str, cat: &str) -> Vec<NormType> {
     };
     let jo = if j { "J" } else { "O" };
     vec![
-        NormType { mat: "Cu", ins: "PVC", typ: format!("CYKY-{jo} {n}×S"), cls: "třída 1 (plný) do 16 mm², nad třída 2", std: "ČSN 34 7659-3 / HD 603", use_: "pevné uložení v budovách, pod omítku, do země".into() },
-        NormType { mat: "Cu", ins: "XLPE", typ: format!("1-CXKH-R-{jo} {n}×S"), cls: "třída 1 / 2", std: "ČSN EN 50575, B2ca-s1,d1,a1 (dle provedení)", use_: "únikové cesty, veřejné budovy (bezhalogenový, 90 °C)".into() },
-        NormType { mat: "Cu", ins: "PVC", typ: format!("H05VV-F {n}×S"), cls: "třída 5 (jemně lanovaný)", std: "ČSN EN 50525-2-11", use_: "pohyblivé přívody spotřebičů (do 2,5 mm²)".into() },
+        NormType {
+            mat: "Cu",
+            ins: "PVC",
+            typ: format!("CYKY-{jo} {n}×S"),
+            cls: "třída 1 (plný) do 16 mm², nad třída 2",
+            std: "ČSN 34 7659-3 / HD 603",
+            use_: "pevné uložení v budovách, pod omítku, do země".into(),
+        },
+        NormType {
+            mat: "Cu",
+            ins: "XLPE",
+            typ: format!("1-CXKH-R-{jo} {n}×S"),
+            cls: "třída 1 / 2",
+            std: "ČSN EN 50575, B2ca-s1,d1,a1 (dle provedení)",
+            use_: "únikové cesty, veřejné budovy (bezhalogenový, 90 °C)".into(),
+        },
+        NormType {
+            mat: "Cu", ins: "PVC", typ: format!("H05VV-F {n}×S"), cls: "třída 5 (jemně lanovaný)", std: "ČSN EN 50525-2-11", use_: "pohyblivé přívody spotřebičů (do 2,5 mm²)".into()
+        },
         NormType {
             mat: "Al",
             ins: "PVC",
@@ -297,7 +314,12 @@ pub const DC_KIND: [DcKind; 5] = [
     DcKind { key: "none", label: "Bez DC složky (odporová zátěž, žárovky)", rcd: "A", note: "Typ AC se pro nové instalace nedoporučuje; typ A je minimální volba." },
     DcKind { key: "pulse", label: "Pulzující DC (1f usměrňovač, spínaný zdroj, LED)", rcd: "A", note: "Typ A zachytí pulzující DC a hladkou složku do 6 mA." },
     DcKind { key: "mixed", label: "Smíšené frekvence (1f frekvenční měnič, TČ, pračka)", rcd: "F", note: "Typ F – smíšené frekvence, hladká DC složka do 10 mA." },
-    DcKind { key: "smooth", label: "Hladký DC > 6 mA (3f měnič, 3f usměrňovač, FV střídač bez oddělení)", rcd: "B", note: "Typ B (IEC 62423) – hladké DC reziduální proudy; před ním nesmí být typ A/F." },
+    DcKind {
+        key: "smooth",
+        label: "Hladký DC > 6 mA (3f měnič, 3f usměrňovač, FV střídač bez oddělení)",
+        rcd: "B",
+        note: "Typ B (IEC 62423) – hladké DC reziduální proudy; před ním nesmí být typ A/F.",
+    },
     DcKind { key: "ev", label: "Nabíjecí stanice EV (IEC 61851)", rcd: "A+RDC-DD", note: "Typ A + detekce DC 6 mA (RDC-DD, IEC 62955) v wallboxu, jinak typ B." },
 ];
 pub fn dc_kind(k: &str) -> &'static DcKind {

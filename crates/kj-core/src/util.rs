@@ -123,7 +123,11 @@ fn round_digits(digits: &[u8], point: i32, d: usize) -> (String, String) {
     // odstranit nadbytečné úvodní nuly celé části
     let int_part = {
         let t = int_part.trim_start_matches('0');
-        if t.is_empty() { "0".to_string() } else { t.to_string() }
+        if t.is_empty() {
+            "0".to_string()
+        } else {
+            t.to_string()
+        }
     };
     (int_part, frac)
 }

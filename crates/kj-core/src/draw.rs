@@ -77,33 +77,43 @@ pub fn csn() -> &'static HashMap<String, Block> {
         let raw: HashMap<String, RawBlock> = serde_json::from_str(include_str!("../data/csn.json")).expect("csn.json");
         raw.into_iter()
             .map(|(k, b)| {
-                let g = b
-                    .g
-                    .into_iter()
-                    .map(|p| match p.k.as_str() {
-                        "l" => {
-                            let v = nums(&p.p);
-                            Geo::L([v[0], v[1], v[2], v[3]])
-                        }
-                        "c" => {
-                            let v = nums(&p.p);
-                            Geo::C { c: [v[0], v[1], v[2]], fill: truthy(&p.f) }
-                        }
-                        "p" => Geo::P {
-                            pts: p.p.as_array().map(|a| a.iter().map(|q| { let v = nums(q); (v[0], v[1]) }).collect()).unwrap_or_default(),
-                            closed: truthy(&p.c),
-                            fill: truthy(&p.f),
-                        },
-                        "a" => {
-                            let v = nums(&p.p);
-                            Geo::A([v[0], v[1], v[2], v[3], v[4]])
-                        }
-                        _ => {
-                            let v = nums(&p.p);
-                            Geo::T { p: [v[0], v[1], v[2]], t: p.t.unwrap_or_default(), mid: p.a.as_deref() == Some("m") }
-                        }
-                    })
-                    .collect();
+                let g =
+                    b.g.into_iter()
+                        .map(|p| match p.k.as_str() {
+                            "l" => {
+                                let v = nums(&p.p);
+                                Geo::L([v[0], v[1], v[2], v[3]])
+                            }
+                            "c" => {
+                                let v = nums(&p.p);
+                                Geo::C { c: [v[0], v[1], v[2]], fill: truthy(&p.f) }
+                            }
+                            "p" => Geo::P {
+                                pts: p
+                                    .p
+                                    .as_array()
+                                    .map(|a| {
+                                        a.iter()
+                                            .map(|q| {
+                                                let v = nums(q);
+                                                (v[0], v[1])
+                                            })
+                                            .collect()
+                                    })
+                                    .unwrap_or_default(),
+                                closed: truthy(&p.c),
+                                fill: truthy(&p.f),
+                            },
+                            "a" => {
+                                let v = nums(&p.p);
+                                Geo::A([v[0], v[1], v[2], v[3], v[4]])
+                            }
+                            _ => {
+                                let v = nums(&p.p);
+                                Geo::T { p: [v[0], v[1], v[2]], t: p.t.unwrap_or_default(), mid: p.a.as_deref() == Some("m") }
+                            }
+                        })
+                        .collect();
                 (k, Block { n: b.n, g, t: b.t, b: b.b, yb: b.yb })
             })
             .collect()
@@ -487,7 +497,11 @@ impl Ctx {
                 for (i, (x, c)) in px.iter().enumerate() {
                     let yy = y + 8.0 + i as f64 * 6.0;
                     let tx = tops.get(i).copied().unwrap_or(f64::NAN);
-                    g += &(self.wire(*x, y, y + h, c) + &dot(*x, yy) + &self.hwire(*x, tx, yy, c) + &self.wire(tx, yy, yt, c) + &self.wire(bots.get(i).copied().unwrap_or(f64::NAN), yt - d.yb * K, yb, "PE"));
+                    g += &(self.wire(*x, y, y + h, c)
+                        + &dot(*x, yy)
+                        + &self.hwire(*x, tx, yy, c)
+                        + &self.wire(tx, yy, yt, c)
+                        + &self.wire(bots.get(i).copied().unwrap_or(f64::NAN), yt - d.yb * K, yb, "PE"));
                 }
                 let (bl, br) = (bots[0], bots.get(px.len() - 1).copied().unwrap_or(f64::NAN));
                 match xof("PE") {
@@ -639,7 +653,11 @@ impl Ctx {
             }
             for (x, c) in &conn {
                 let tx = r2(bx + d.t[mapget(&map, &key(c)).unwrap()] * K);
-                g += &(self.wire(*x, y, top, c) + &symf_dot(*x, top) + &t(x + 4.0, top - 4.0, &lbl(c), To { s: 8.5, c: "s-mono", ..Default::default() }) + &self.hwire(*x, tx, top, c) + &self.wire(tx, top, y0, c));
+                g += &(self.wire(*x, y, top, c)
+                    + &symf_dot(*x, top)
+                    + &t(x + 4.0, top - 4.0, &lbl(c), To { s: 8.5, c: "s-mono", ..Default::default() })
+                    + &self.hwire(*x, tx, top, c)
+                    + &self.wire(tx, top, y0, c));
             }
             g += &csn_svg(code, bx, y0, None, None, None);
             let bb = csn_box(code, None);
@@ -741,7 +759,12 @@ impl Ctx {
             g += &t(left, y + h / 2.0 + 4.0, &st.bmk, To { a: "end", c: "s-bmk", s: 12.0, ..Default::default() });
             let nl = st.lines.len() as f64;
             for (i, l) in st.lines.iter().enumerate() {
-                g += &t(right, y + h / 2.0 - ((nl - 1.0) * 13.0) / 2.0 + 4.0 + i as f64 * 13.0, l, To { s: 11.0, c: if i == 0 { "s-mono" } else { "s-txt" }, w: if i == 0 { 700.0 } else { 0.0 }, ..Default::default() });
+                g += &t(
+                    right,
+                    y + h / 2.0 - ((nl - 1.0) * 13.0) / 2.0 + 4.0 + i as f64 * 13.0,
+                    l,
+                    To { s: 11.0, c: if i == 0 { "s-mono" } else { "s-txt" }, w: if i == 0 { 700.0 } else { 0.0 }, ..Default::default() },
+                );
             }
             if st.hl {
                 g += &format!("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" class=\"s-hl\"/>", n(left - 30.0), n(y + 3.0), n(right - left + 60.0), n(h - 6.0));
@@ -834,11 +857,8 @@ fn ac_stages_b(s: &crate::eval::AcS, r: &AcR, conds: &[String], num: &str) -> Ve
         });
     }
     st.push(Stage { t: "term", bmk: "-X1".into(), lines: vec!["svorky rozvaděče".into()], ..Default::default() });
-    let codes: Option<Vec<(String, &'static str)>> = if one {
-        Some(vec![(ph.first().cloned().unwrap_or_default(), "BN"), ("N".into(), "BU"), ("PE".into(), "GNYE"), ("PEN".into(), "GNYE")])
-    } else {
-        None
-    };
+    let codes: Option<Vec<(String, &'static str)>> =
+        if one { Some(vec![(ph.first().cloned().unwrap_or_default(), "BN"), ("N".into(), "BU"), ("PE".into(), "GNYE"), ("PEN".into(), "GNYE")]) } else { None };
     st.push(Stage {
         t: "cable",
         bmk: format!("-W{num}"),
@@ -973,11 +993,29 @@ impl Ctx {
             let (g1, y1) = self.draw_col(&Col { cx: it.x, y0: it.y, d: D, conds: conds.clone(), stages: &ac_st });
             let lp = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
             let mut dc_st = vec![
-                Stage { t: "sw", bmk: format!("-Q{num}.1"), poles: lp(&["L+", "L−"]), lines: vec!["DC odpojovač".into(), format!("≥ {} V DC · {} A", n(ul), n(pr.i_arr.ceil())), "DC-PV2".into()], ..Default::default() },
-                Stage { t: "spd", bmk: format!("-F{num}.2"), poles: lp(&["L+", "L−"]), lines: vec!["SPD T2 DC".into(), format!("Ucpv ≥ {} V", n((pr.voc_max / 50.0).ceil() * 50.0))], ..Default::default() },
+                Stage {
+                    t: "sw",
+                    bmk: format!("-Q{num}.1"),
+                    poles: lp(&["L+", "L−"]),
+                    lines: vec!["DC odpojovač".into(), format!("≥ {} V DC · {} A", n(ul), n(pr.i_arr.ceil())), "DC-PV2".into()],
+                    ..Default::default()
+                },
+                Stage {
+                    t: "spd",
+                    bmk: format!("-F{num}.2"),
+                    poles: lp(&["L+", "L−"]),
+                    lines: vec!["SPD T2 DC".into(), format!("Ucpv ≥ {} V", n((pr.voc_max / 50.0).ceil() * 50.0))],
+                    ..Default::default()
+                },
             ];
             if pr.fuse_needed {
-                dc_st.push(Stage { t: "fuse", bmk: format!("-F{num}.1"), poles: lp(&["L+", "L−"]), lines: vec![format!("gPV {} A", pr.fuse.map(n).unwrap_or("?".into())), "10×38".into()], ..Default::default() });
+                dc_st.push(Stage {
+                    t: "fuse",
+                    bmk: format!("-F{num}.1"),
+                    poles: lp(&["L+", "L−"]),
+                    lines: vec![format!("gPV {} A", pr.fuse.map(n).unwrap_or("?".into())), "10×38".into()],
+                    ..Default::default()
+                });
             }
             dc_st.push(Stage {
                 t: "cable",
@@ -987,7 +1025,12 @@ impl Ctx {
                 hl: !s.sel_cab.is_empty(),
                 ..Default::default()
             });
-            dc_st.push(Stage { t: "gen", bmk: format!("-G{num}"), lines: vec![format!("FV pole {} × {}", n(s.ns), n(s.np)), format!("{} kWp", fmt(pr.pdc / 1000.0, 2)), format!("Voc,max {} V", fmt(pr.voc_max, 0))], ..Default::default() });
+            dc_st.push(Stage {
+                t: "gen",
+                bmk: format!("-G{num}"),
+                lines: vec![format!("FV pole {} × {}", n(s.ns), n(s.np)), format!("{} kWp", fmt(pr.pdc / 1000.0, 2)), format!("Voc,max {} V", fmt(pr.voc_max, 0))],
+                ..Default::default()
+            });
             let (g2, y2) = self.draw_col(&Col { cx: it.x, y0: y1 - 18.0, d: D, conds: lp(&["L+", "L−", "PE"]), stages: &dc_st });
             body = g1 + &g2;
             y_end = y2;
@@ -1000,16 +1043,7 @@ impl Ctx {
         let pass = ev.map(|e| e.pass).unwrap_or(false);
         let mark = t(fx1 + 6.0, y1 + 17.0, if pass { "✓" } else { "✕" }, To { c: if pass { "s-ok" } else { "s-bad" }, s: 15.0, ..Default::default() });
         let rect = |cls: &str| format!("<rect class=\"{cls}\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"/>", n(fx1), n(y1), n(fx2 - fx1), n(y2 - y1));
-        let gs = format!(
-            "<g class=\"br{}\" data-id=\"{}\">{}{}{}{}{}</g>",
-            if sel == Some(it.id.as_str()) { " on" } else { "" },
-            it.id,
-            rect("s-hit"),
-            g,
-            body,
-            mark,
-            rect("s-sel")
-        );
+        let gs = format!("<g class=\"br{}\" data-id=\"{}\">{}{}{}{}{}</g>", if sel == Some(it.id.as_str()) { " on" } else { "" }, it.id, rect("s-hit"), g, body, mark, rect("s-sel"));
         (gs, fx2, y2, Hit { id: it.id.clone(), x1: fx1, y1, x2: fx2, y2 })
     }
 }
@@ -1109,7 +1143,9 @@ impl Ctx {
                 + &dot(x, yl)
                 + &format!("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" class=\"s-sym\"/>", n(x - w / 2.0), n(yt), n(w), n(h))
                 + &t(x, yt + 15.0, "R<", To { a: "middle", s: 10.0, c: "s-mono", w: 700.0, ..Default::default() }));
-            g += &(self.hwire(x + w / 2.0, 100.0, yt + h / 2.0, "PE") + &t(x - w / 2.0, yt + h + 11.0, "-P0 IMD", To { s: 8.5, c: "s-mono", w: 700.0, ..Default::default() }) + &gnd(100.0, get("PE").unwrap(), "uzemnění neživých částí"));
+            g += &(self.hwire(x + w / 2.0, 100.0, yt + h / 2.0, "PE")
+                + &t(x - w / 2.0, yt + h + 11.0, "-P0 IMD", To { s: 8.5, c: "s-mono", w: 700.0, ..Default::default() })
+                + &gnd(100.0, get("PE").unwrap(), "uzemnění neživých částí"));
         }
         g
     }

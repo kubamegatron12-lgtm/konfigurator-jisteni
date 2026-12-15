@@ -1,0 +1,30 @@
+[package]
+name = "kj-app"
+description = "Konfigurátor jištění a kabeláže – desktopová aplikace (Dioxus)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "konfigurator-jisteni"
+path = "src/main.rs"
+
+[dependencies]
+kj-core = { path = "../kj-core" }
+dioxus = { version = "0.7", features = ["desktop"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+rfd = "0.15"
+ureq = { version = "3", features = ["platform-verifier"] }
+pdf-extract = "0.9"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+dirs = "6"
+webbrowser = "1"
+tokio = { version = "1", features = ["rt", "time", "sync"] }
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.38"
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Com"] }
+
+[build-dependencies]
+winresource = "0.1"

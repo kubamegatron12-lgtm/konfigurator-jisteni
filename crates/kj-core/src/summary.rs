@@ -169,12 +169,7 @@ pub struct Agg {
 }
 
 fn finish_rows(mut rows: Vec<AggRow>) -> Agg {
-    rows.sort_by(|a, b| {
-        ((a.unit == "m") as i32)
-            .cmp(&((b.unit == "m") as i32))
-            .then(((a.ver == "obecné") as i32).cmp(&((b.ver == "obecné") as i32)))
-            .then(cmp_cs(&a.desc, &b.desc))
-    });
+    rows.sort_by(|a, b| ((a.unit == "m") as i32).cmp(&((b.unit == "m") as i32)).then(((a.ver == "obecné") as i32).cmp(&((b.ver == "obecné") as i32))).then(cmp_cs(&a.desc, &b.desc)));
     for (i, r) in rows.iter_mut().enumerate() {
         r.pos = i + 1;
         if r.unit == "m" {
@@ -222,7 +217,20 @@ pub fn bom_agg(calc: &Calc) -> Agg {
         let a = match pos {
             Some(i) => &mut m[i],
             None => {
-                m.push(AggRow { pos: 0, bmk: l.bmk.clone(), desc: l.desc.clone(), m: l.m.clone(), code: l.code.clone(), ord: l.ord.clone(), q: 0.0, qp: vec![], unit: l.unit, pr: l.pr.clone(), ver: l.ver.clone(), bmks: vec![] });
+                m.push(AggRow {
+                    pos: 0,
+                    bmk: l.bmk.clone(),
+                    desc: l.desc.clone(),
+                    m: l.m.clone(),
+                    code: l.code.clone(),
+                    ord: l.ord.clone(),
+                    q: 0.0,
+                    qp: vec![],
+                    unit: l.unit,
+                    pr: l.pr.clone(),
+                    ver: l.ver.clone(),
+                    bmks: vec![],
+                });
                 m.last_mut().unwrap()
             }
         };
@@ -307,11 +315,7 @@ pub fn bom_csv(ws: &Workspace, prj: &Project, a: &Agg, per: Option<&[PerPrj]>) -
     let pc: Vec<String> = per.map(|p| p.iter().map(|x| x.code.clone()).collect()).unwrap_or_default();
     let mut head: Vec<String> = vec!["Poz.".into(), "Množství celkem".into(), "Jednotka".into()];
     head.extend(pc.iter().cloned());
-    head.extend(
-        ["Popis", "Výrobce", "Typové číslo", "Objednací číslo", "Cena/j. s DPH [Kč]", "Celkem s DPH [Kč]", "Stav ceny", "BMK", "Zdroj ceny"]
-            .iter()
-            .map(|s| s.to_string()),
-    );
+    head.extend(["Popis", "Výrobce", "Typové číslo", "Objednací číslo", "Cena/j. s DPH [Kč]", "Celkem s DPH [Kč]", "Stav ceny", "BMK", "Zdroj ceny"].iter().map(|s| s.to_string()));
     let mut lines: Vec<Vec<String>> = Vec::new();
     if let Some(per) = per {
         lines.push(vec![format!("Zakázka: {}", ws.name)]);
@@ -497,7 +501,20 @@ pub fn print_ws(ws: &Workspace, w: &WsAgg, date: &str) -> String {
                 qty(r),
                 if cols {
                     r.qp.iter()
-                        .map(|&v| format!("<td class=\"r\">{}</td>", if v != 0.0 && !v.is_nan() { if r.unit == "m" { fmt(v, 0) } else { js_num(v) } } else { String::new() }))
+                        .map(|&v| {
+                            format!(
+                                "<td class=\"r\">{}</td>",
+                                if v != 0.0 && !v.is_nan() {
+                                    if r.unit == "m" {
+                                        fmt(v, 0)
+                                    } else {
+                                        js_num(v)
+                                    }
+                                } else {
+                                    String::new()
+                                }
+                            )
+                        })
                         .collect::<String>()
                 } else {
                     String::new()

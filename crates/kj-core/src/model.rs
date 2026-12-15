@@ -93,7 +93,15 @@ pub fn net_for(key: &str, earth: &str, prj_earth: &str) -> Net {
         ld: n.ld,
         p: n.p,
         rp: n.rp,
-        fmt: if pen { if n.ph == 3 { "4G".into() } else { "2G".into() } } else { n.fmt.into() },
+        fmt: if pen {
+            if n.ph == 3 {
+                "4G".into()
+            } else {
+                "2G".into()
+            }
+        } else {
+            n.fmt.into()
+        },
         pe: n.pe,
         n: n.n,
         earth: e.to_string(),

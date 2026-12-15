@@ -129,9 +129,7 @@ pub fn pick_net(supply: &str, want: u8, no_n: bool) -> String {
         return "1f230".into();
     }
     if want == 3 {
-        let t = (if no_n { al.iter().find(|k| net(k).ph == 3 && !net(k).n) } else { None })
-            .or_else(|| al.iter().find(|k| net(k).ph == 3 && net(k).n))
-            .or_else(|| al.iter().find(|k| net(k).ph == 3));
+        let t = (if no_n { al.iter().find(|k| net(k).ph == 3 && !net(k).n) } else { None }).or_else(|| al.iter().find(|k| net(k).ph == 3 && net(k).n)).or_else(|| al.iter().find(|k| net(k).ph == 3));
         if let Some(t) = t {
             return t.to_string();
         }
