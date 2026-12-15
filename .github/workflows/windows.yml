@@ -1,0 +1,68 @@
+name: Windows – sestavení a test
+
+on:
+  push:
+    branches: [ main, 'claude/**' ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Testy jádra
+        run: dotnet test tests/Kj.Tests -c Release --nologo
+      - name: Sestavení aplikace
+        shell: pwsh
+        run: |
+          dotnet publish src/Kj.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o dist/app --nologo
+          dotnet publish src/Kj.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o dist/portable --nologo
+      - name: Autotest rozhraní (nativní WPF)
+        shell: pwsh
+        run: ./ci/selftest.ps1
+      - name: Instalátor (NSIS) a přenosná verze
+        if: always()
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content src/Kj.App/Kj.App.csproj)).Project.PropertyGroup.Version | Select-Object -First 1
+          $makensis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+          if (-not $makensis) { $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
+          if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress; $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
+          Copy-Item dist/portable/Konfigurator.exe "dist/Konfigurator-jisteni-$version-portable.exe"
+          & $makensis -V2 -INPUTCHARSET UTF8 "-DVERSION=$version" "-DVERSION4=$version.0" "-DSRC=$PWD\dist\app" "-DOUT=$PWD\dist\Konfigurator-jisteni-$version-setup.exe" "-DICON=$PWD\assets\icon.ico" installer/installer.nsi
+          Get-FileHash dist/Konfigurator-jisteni-*.exe -Algorithm SHA256 | Format-Table -AutoSize
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Konfigurator-jisteni-Windows
+          path: |
+            dist/Konfigurator-jisteni-*-setup.exe
+            dist/Konfigurator-jisteni-*-portable.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: autotest-snimky
+          path: shots/
+
+  snimky:
+    needs: build
+    if: always()
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        part: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: autotest-snimky
+          path: shots
+      - { name: Snímky 1, shell: pwsh, env: { SHOT_STEP: '0' }, run: './ci/shots.ps1 -Part ${{ matrix.part }}' }
+      - { name: Snímky 2, shell: pwsh, env: { SHOT_STEP: '1' }, run: './ci/shots.ps1 -Part ${{ matrix.part }}' }
+      - { name: Snímky 3, shell: pwsh, env: { SHOT_STEP: '2' }, run: './ci/shots.ps1 -Part ${{ matrix.part }}' }
+      - { name: Snímky 4, shell: pwsh, env: { SHOT_STEP: '3' }, run: './ci/shots.ps1 -Part ${{ matrix.part }}' }
+      - { name: Snímky 5, shell: pwsh, env: { SHOT_STEP: '4' }, run: './ci/shots.ps1 -Part ${{ matrix.part }}' }

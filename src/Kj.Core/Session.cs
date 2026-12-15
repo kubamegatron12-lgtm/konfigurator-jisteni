@@ -134,7 +134,7 @@ public sealed class Session
             var p = LoadPrj(sp); WS = new Workspace { Name = "Zakázka – " + p.Name, Projects = { p } };
         }
         if (WS == null || WS.Projects.Count == 0) DemoWs();
-        WS.Active = Math.Min(Math.Max(WS.Active, 0), WS.Projects.Count - 1);
+        WS!.Active = Math.Min(Math.Max(WS.Active, 0), WS.Projects.Count - 1);
     }
 
     public void DemoWs()
