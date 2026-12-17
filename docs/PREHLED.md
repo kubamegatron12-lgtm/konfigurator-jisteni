@@ -26,13 +26,15 @@ Aplikace neobsahuje Chromium, WebView ani HTML. Ikony rozhraní jsou systémové
 | `src/Kj.Core/Engine.cs` | tabulky a výpočty norem (Iz tab. B.52, kθ, kS, úbytek, Zs·Ia, pojistky gG, FV string) |
 | `src/Kj.Core/Model.cs` | definice (`NET`, `EARTH`, `LOAD`, `ACDEF`, `DCT`, `HUM`, `FAM`, `PROT`), `Item`, `Project`, `Workspace`, `Store` (názvy v JSON shodné s verzí 1.x) |
 | `src/Kj.Core/Calc.cs` | návrh a kontroly obvodů AC/DC/FV, ruční volba, souhrn projektu, kusovník |
+| `src/Kj.Core/Forms.cs`, `Api.cs`, `Palette.cs` | formuláře vlastností a navazující úpravy; rozhraní JSON pro jiné aplikace (příkazy → odpovědi); paleta barev výkresu |
 | `src/Kj.Core/Results.cs` | výsledky vyhodnocení (zprávy, KPI, ukazatele, navržené přístroje, kusovník) |
 | `src/Kj.Core/Scene.cs`, `Schematic.cs` | výkres jako vektorová scéna (rozměry v j. 0,25 mm, rastr 20 j. = 5 mm), značky ČSN z `Data/symbols.json` |
 | `src/Kj.Core/Session.cs` | zakázka a projekty, soubory `.kjz`/`.kjp`, úložiště `db-user.json`, kusovník zakázky, CSV, import ceníku |
 | `src/Kj.Core/Portal.cs` | datový portál: artikly (klíč seznam|kód), číslo artiklu (zkratka výrobce.typ), popisy, vlastnosti, příslušenství, náhledy, import do správy artiklů, synchronizace, obchodní data CSV, .kja |
 | `src/Kj.Core/Online.cs` | katalog OEZ Minia z PDF (PdfPig), ceny Schrack z e-shopu; přístup jen na weby výrobců |
 | `src/Kj.Core/Data/` | `devices.json` (přístroje a kabely, ceny; skupiny terminal, psu, spd, elm = Weidmüller), `symbols.json` (bloky převedené 1:1 z DWG uživatele) |
-| `src/Kj.App/` | WPF: `MainWindow*` (okno, lišta, navigátor, paleta, panely, správa výrobků, aktualizace, tisk, autotest), `PropertiesDialog`, `Forms` (vlastnosti), `SheetView`, `SceneRenderer`, `Theme`, `UiKit` |
+| `src/Kj.Native/` | nativní knihovna `kjcore` (NativeAOT) s rozhraním C nad `Kj.Core.Api`; hlavička `include/kjcore.h`, ukázka `examples/c/`, testy `tests/c/`, popis `docs/C-API.md` |
+| `src/Kj.App/` | WPF: `MainWindow*` (okno, lišta, navigátor, paleta, panely, správa výrobků, aktualizace, tisk, autotest), `PropertiesDialog`, `SheetView`, `SceneRenderer`, `Theme`, `UiKit` |
 | `tests/Kj.Tests/` | xUnit: jádro, shoda výsledků a výkresu s verzí 1.6.0, soubory, CSV, parser OEZ |
 | `installer/installer.nsi` | instalátor NSIS (Unicode, čeština, pro aktuálního uživatele) |
 | `build.sh`, `build.ps1` | testy, publikace a sestavení instalátoru a přenosné verze do `dist/` |

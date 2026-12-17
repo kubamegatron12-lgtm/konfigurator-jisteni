@@ -45,6 +45,11 @@ public class ApiTests
         var item = ev["items"]![0]!;
         Assert.True(item["pass"]!.GetValue<bool>()); Assert.StartsWith("B", item["protection"]!.ToString());
         Assert.NotEmpty(item["messages"]!.AsArray()); Assert.NotEmpty(ev["bom"]!["rows"]!.AsArray());
+        // ruční volba kabelu z nabídky override (stejně jako v dialogu vlastností)
+        var cabOv = item["devices"]!.AsArray().First(d => d!["override"]?["key"]?.ToString() == "selCab")!["override"]!;
+        var opt = cabOv["options"]!.AsArray().Last()!["value"]!.ToString();
+        var prj2 = Ok(a, new() { ["cmd"] = "item_set", ["project"] = prj.DeepClone(), ["item_id"] = id, ["key"] = "selCab", ["value"] = opt })["project"]!;
+        Assert.Contains(opt.Replace('.', ','), Ok(a, new() { ["cmd"] = "evaluate", ["project"] = prj2.DeepClone() })["items"]![0]!["cable"]!.ToString());
         var sc = Ok(a, new() { ["cmd"] = "schematic", ["project"] = prj.DeepClone(), ["page"] = "AC" });
         Assert.True(sc["prims"]!.AsArray().Count > 100); Assert.Equal(id, sc["hits"]![0]!["id"]!.ToString());
         Assert.Contains(sc["prims"]!.AsArray(), p => p!["k"]!.ToString() == "text" && p["text"]!.ToString() == "-XD1");

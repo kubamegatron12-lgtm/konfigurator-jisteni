@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Nativní knihovna jádra konfigurátoru s rozhraním C (NativeAOT).
+       Výstup: kjcore.dll + kjcore.lib (Windows), libkjcore.so (Linux). Bez nutnosti instalovat .NET runtime. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>kjcore</AssemblyName>
+    <RootNamespace>Kj.Native</RootNamespace>
+    <PublishAot>true</PublishAot>
+    <NativeLib>Shared</NativeLib>
+    <SelfContained>true</SelfContained>
+    <!-- Jádro používá System.Text.Json s reflexí; typy jádra jsou zachovány celé (TrimmerRootAssembly). -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <NoWarn>$(NoWarn);IL2026;IL2104;IL3050;IL3053</NoWarn>
+    <IlcGenerateStackTraceData>true</IlcGenerateStackTraceData>
+    <Version>2.2.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Kj.Core\Kj.Core.csproj" />
+    <TrimmerRootAssembly Include="Kj.Core" />
+  </ItemGroup>
+</Project>

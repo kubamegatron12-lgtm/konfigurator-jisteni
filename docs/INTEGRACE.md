@@ -9,6 +9,7 @@ Stav k 17. 12. 2026, verze **2.2.0**. Dokument popisuje, co je v exportu zdrojov
 | `zdrojovy-kod/` | celý repozitář ve stavu verze 2.2.0 (zdrojové kódy, data, testy, instalátor, workflow) |
 | `historie-git.bundle` | repozitář včetně historie commitů (`git clone historie-git.bundle konfigurator`) |
 | `knihovna/` | přeložená knihovna jádra `Kj.Core.dll` (.NET 10) se závislostí `UglyToad.PdfPig*.dll` – lze přímo odkazovat z .NET aplikace |
+| `kjcore/` | nativní knihovna pro aplikace v C (pokud je v exportu sestavená pro Windows: `bin/kjcore.dll`, `lib/kjcore.lib`), hlavička `include/kjcore.h`, ukázka `examples/example.c` a dokumentace [C-API.md](C-API.md) |
 | `ukazka/` | ověřená konzolová ukázka použití jádra (`Program.cs`, `Ukazka.csproj`) a její výstup |
 | `INTEGRACE.md`, `README.md`, `PREHLED.md` | dokumentace |
 
@@ -29,13 +30,17 @@ Kj.Core  (knihovna .NET 10, bez UI, běží i na Linuxu – testy)
  ├─ Scene.cs      vektorová scéna výkresu (Prim: čára, kružnice, oblouk, text …) a značky ČSN
  ├─ Schematic.cs  vícepólové schéma strany AC/DC jako scéna, rozmístění větví (Layout)
  ├─ Portal.cs     datový portál a správa artiklů (artikly, příslušenství, import, synchronizace, CSV)
+ ├─ Forms.cs     definice formulářů vlastností (kategorie, pole, volby, viditelnost) a navazující úpravy (Apply)
+ ├─ Api.cs       rozhraní JSON pro jiné aplikace (příkazy → odpovědi JSON); volá ho nativní knihovna kjcore
+ ├─ Palette.cs   paleta barev výkresu (světlá / tmavá)
  ├─ Session.cs    zakázka s projekty, úložiště db-user.json, soubory, kusovník zakázky, CSV, ceníky
  ├─ Online.cs     katalog OEZ z PDF (PdfPig), ceny Schrack z e-shopu
  └─ Data/         devices.json (přístroje, kabely, ceny), symbols.json (bloky ČSN z výkresů DWG)
 
-Kj.App   (WPF, net10.0-windows) – hlavní okno, dialog vlastností (Forms.cs), výkres (SheetView,
+Kj.Native (NativeAOT) – nativní knihovna kjcore.dll s rozhraním C nad Kj.Core.Api (docs/C-API.md)
+Kj.App   (WPF, net10.0-windows) – hlavní okno, dialog vlastností (PropertiesDialog), výkres (SheetView,
           SceneRenderer), panely, datový portál, tisk, autotest rozhraní (--selftest)
-Kj.Tests (xUnit) – testy jádra a shody s verzí 1.6.0
+Kj.Tests (xUnit) – testy jádra a shody s verzí 1.6.0; tests/c – testy knihovny kjcore v C
 ```
 
 Závislosti jádra: .NET 10 a balíček **PdfPig 0.1.9** (licence Apache 2.0, jen pro aktualizaci katalogu OEZ z PDF). Aplikace WPF navíc používá jen součásti Windows (WPF, téma Fluent, písmo Segoe Fluent Icons, tisk Windows).
@@ -107,7 +112,7 @@ Texty zpráv jsou česky a obsahují čísla článků norem; jsou shodné s ver
 
 ### 3.4 Výkres jako vektorová scéna
 
-`Scene` obsahuje seznam `Prim` v jednotkách výkresu **1 j. = 0,25 mm** (osa Y dolů, list A3 na šířku = 1680 × 1188 j., rastr 20 j. = 5 mm). Druhy prvků: `Line`, `Circle`, `Poly`, `Arc` (koncové body, poloměr, příznak velkého oblouku a směru jako v SVG), `Rect`, `Text` (velikost, ukotvení start/middle/end, tučné, neproporcionální, natočení), `Bezier`, `GridDots`. Barvy jsou **klíče tématu** (`pen`, `paper`, `frame`, `L1`, `L2`, `L3`, `N`, `PE1`, `PE2`, `LP`, `LM` …), takže výkres lze vykreslit v libovolném grafickém systému a s vlastní paletou – vzorem je `Kj.App/SceneRenderer.cs` (WPF) a tabulky barev v `Kj.App/Theme.cs`. Převod do SVG, DXF nebo do kreslicího jádra ElektroCADu je přímočarý: jeden prvek scény = jedna entita.
+`Scene` obsahuje seznam `Prim` v jednotkách výkresu **1 j. = 0,25 mm** (osa Y dolů, list A3 na šířku = 1680 × 1188 j., rastr 20 j. = 5 mm). Druhy prvků: `Line`, `Circle`, `Poly`, `Arc` (koncové body, poloměr, příznak velkého oblouku a směru jako v SVG), `Rect`, `Text` (velikost, ukotvení start/middle/end, tučné, neproporcionální, natočení), `Bezier`, `GridDots`. Barvy jsou **klíče tématu** (`pen`, `paper`, `frame`, `L1`, `L2`, `L3`, `N`, `PE1`, `PE2`, `LP`, `LM` …), takže výkres lze vykreslit v libovolném grafickém systému a s vlastní paletou – vzorem je `Kj.App/SceneRenderer.cs` (WPF) a tabulky barev v `Kj.Core/Palette.cs`. Převod do SVG, DXF nebo do kreslicího jádra ElektroCADu je přímočarý: jeden prvek scény = jedna entita.
 
 Značky ČSN (`Data/symbols.json`) jsou bloky převedené 1:1 z výkresů DWG „Značky komplet“ a „Značky pro instalace budov“: souřadnice v mm, osa Y nahoru, počátek = přípoj 1; prvky `l` (úsečka), `a` (oblouk, úhly ve stupních proti směru hodin), `c` (kružnice), `p` (lomená čára, `c` uzavřená, `f` vyplněná), `t` (text); `t`/`b` jsou x přípojů na horním / dolním okraji, `yb` je y dolního okraje.
 
@@ -125,12 +130,13 @@ Klíč artiklu v portálu je `"<seznam>|<typové číslo>"` (u kabelů název), 
 
 ## 5. Způsoby začlenění do ElektroCADu
 
-Na jaké platformě ElektroCAD běží, z dostupných podkladů jisté není. Komentáře ve zdrojovém kódu verze 1.x odkazují na soubory ElektroCADu typu `navigators/NavIcons.tsx`, tedy pravděpodobně na **TypeScript / React** (předpoklad – ověřte). Podle toho přicházejí v úvahu tyto varianty:
+ElektroCAD je podle sdělení autora **nativní aplikace v jazyce C**. Pro ni je určena **varianta D – nativní knihovna `kjcore`** s rozhraním C; podrobný popis je v samostatném dokumentu [C-API.md](C-API.md). Ostatní varianty zůstávají uvedené pro úplnost.
 
 | Varianta | Kdy | Postup | Poznámky |
 |---|---|---|---|
 | **A – přímý odkaz na knihovnu** | ElektroCAD je .NET (WPF, WinUI, WinForms, ASP.NET) | přidat projekt `src/Kj.Core` do řešení (nebo odkázat `knihovna/Kj.Core.dll` + PdfPig), volat `Session`/`Calc` | nejméně práce; rozhraní WPF (`Kj.App`) lze použít jako vzor nebo převzít části (dialog vlastností `PropertiesDialog` + `Forms`, `SheetView`, datový portál) |
 | **B – samostatný výpočetní proces** | ElektroCAD je Electron/Node.js nebo jiný jazyk | malá konzolová aplikace nad `Kj.Core` (vzor `ukazka/`), komunikace JSON přes stdin/stdout nebo lokální HTTP; ElektroCAD posílá projekt (`.kjp` JSON), dostává výsledky, kusovník a scénu výkresu | výpočty zůstávají v jednom ověřeném kódu; vyžaduje přibalit .NET (self-contained, cca 30–70 MB) |
+| **D – nativní knihovna kjcore (doporučeno pro ElektroCAD v C)** | ElektroCAD je nativní aplikace v C / C++ | linkovat `kjcore.lib`, přibalit `kjcore.dll`, volat `kj_call()` s požadavky JSON – viz [C-API.md](C-API.md) | jádro přeložené NativeAOT do strojového kódu (bez instalace .NET, cca 17 MB); výsledky bajtově shodné s řízenou implementací (ověřeno na 1 009 požadavcích z referenčních projektů) |
 | **C – převod jádra do TypeScriptu** | ElektroCAD je webová / React aplikace bez .NET | převést `Engine`, `Model`, `Calc`, `Schematic`, `Portal` (cca 3 000 řádků); data `devices.json` a `symbols.json` použít beze změny | jako kontrolu správnosti použít referenční výstupy `tests/Kj.Tests/ref-1.6.0.json.gz` (výsledky 120 kombinací) a `draw-1.6.0.json.gz` (texty výkresu) – převod musí dávat stejné výsledky jako test `ParityTests` / `DrawingTests`. Původní JavaScriptová verze 1.6.0 (`src/engine.js`, `src/app.js`) je v historii gitu (commit `804d9cc`) a může převod usnadnit |
 
 ### Co při začlenění zachovat
@@ -145,7 +151,7 @@ Na jaké platformě ElektroCAD běží, z dostupných podkladů jisté není. Ko
 
 | Funkce | Kde |
 |---|---|
-| Dialog vlastností (záhlaví s BMK, tabulka Vlastnost/Hodnota s filtrem kategorií, karty Artikly a Výsledky, OK/Storno/Převzít) | `Kj.App/PropertiesDialog.cs`, definice vlastností `Kj.App/Forms.cs` (lze převést na data) |
+| Dialog vlastností (záhlaví s BMK, tabulka Vlastnost/Hodnota s filtrem kategorií, karty Artikly a Výsledky, OK/Storno/Převzít) | `Kj.App/PropertiesDialog.cs`, definice vlastností `Kj.Core/Forms.cs` (přes C: příkazy `properties` a `item_set`) |
 | Navigátor zakázky, paleta komponent, panel vyhodnocení, dolní panel zpráv/kusovníku | `Kj.App/MainWindow.Panels.cs` |
 | Datový portál a správa artiklů | `Kj.App/MainWindow.Portal.cs` (UI), `Kj.Core/Portal.cs` (logika) |
 | Výkres s výběrem, přesunem, vkládáním tažením a zoomem | `Kj.App/SheetView.cs`, `Kj.App/SceneRenderer.cs` |
@@ -154,7 +160,8 @@ Na jaké platformě ElektroCAD běží, z dostupných podkladů jisté není. Ko
 ## 6. Sestavení a testy
 
 ```bash
-dotnet test tests/Kj.Tests                         # 38 testů jádra (Linux i Windows)
+dotnet test tests/Kj.Tests                         # 40 testů jádra (Linux i Windows)
+dotnet publish src/Kj.Native -c Release -r win-x64  # nativní knihovna kjcore.dll (jen na Windows s MSVC)
 dotnet build src/Kj.Core -c Release                # jen knihovna
 ./build.sh                                         # instalátor a přenosná verze (Linux, NSIS)
 ```

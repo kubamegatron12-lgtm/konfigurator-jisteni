@@ -84,6 +84,17 @@ public sealed class Pr
     }
 }
 
+[JsonSerializable(typeof(DbFile))]
+[JsonSerializable(typeof(Store))]
+[JsonSerializable(typeof(Workspace))]
+[JsonSerializable(typeof(Project))]
+[JsonSerializable(typeof(Item))]
+[JsonSerializable(typeof(List<LocalPart>))]
+[JsonSerializable(typeof(Dictionary<string, string>))]
+[JsonSerializable(typeof(JsonObject))]
+[JsonSerializable(typeof(JsonNode))]
+internal partial class KjJsonContext : JsonSerializerContext { }
+
 public static class Json
 {
     /// <summary>Řetězcové hodnoty přijmou i čísla a logické hodnoty (soubory starších verzí).</summary>
@@ -99,6 +110,8 @@ public static class Json
             _ => throw new JsonException("Neplatná hodnota")
         };
         public override void Write(Utf8JsonWriter w, string v, JsonSerializerOptions o) => w.WriteStringValue(v);
+        public override string ReadAsPropertyName(ref Utf8JsonReader r, Type t, JsonSerializerOptions o) => r.GetString() ?? "";
+        public override void WriteAsPropertyName(Utf8JsonWriter w, string v, JsonSerializerOptions o) => w.WritePropertyName(v);
     }
     sealed class FlexBool : JsonConverter<bool>
     {
@@ -138,6 +151,9 @@ public static class Json
             AllowTrailingCommas = true,
         };
         o.Converters.Add(new FlexString()); o.Converters.Add(new FlexBool()); o.Converters.Add(new FlexInt());
+        // Metadata typů jádra z generátoru zdrojového kódu (nutné pro NativeAOT knihovnu kjcore),
+        // ostatní typy (např. stav uživatelského rozhraní) přes reflexi.
+        o.TypeInfoResolver = System.Text.Json.Serialization.Metadata.JsonTypeInfoResolver.Combine(KjJsonContext.Default, new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver());
         return o;
     }
     public static T? Read<T>(string s) => JsonSerializer.Deserialize<T>(s, Opt);

@@ -47,3 +47,20 @@ jobs:
         with:
           name: autotest-snimky
           path: shots/
+
+  native:
+    name: Nativní knihovna kjcore (C rozhraní)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: NativeAOT kjcore.dll, ukázka a testy v C (MSVC), porovnání s řízenou implementací
+        shell: pwsh
+        run: ./ci/native.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kjcore-win-x64
+          path: dist/kjcore-*-win-x64.zip

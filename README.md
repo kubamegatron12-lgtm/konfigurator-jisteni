@@ -58,7 +58,7 @@ Soubory zakázek a projektů i uložená data uživatele mají stejný formát j
 
 ## Začlenění do jiné aplikace
 
-Popis architektury, rozhraní jádra `Kj.Core`, datových formátů a variant začlenění (např. do aplikace ElektroCAD) je v [docs/INTEGRACE.md](docs/INTEGRACE.md).
+Popis architektury, rozhraní jádra `Kj.Core`, datových formátů a variant začlenění (např. do aplikace ElektroCAD) je v [docs/INTEGRACE.md](docs/INTEGRACE.md). Pro aplikace v jazyce C je k dispozici nativní knihovna **kjcore** (`kjcore.dll`, hlavička `include/kjcore.h`) s rozhraním popsaným v [docs/C-API.md](docs/C-API.md).
 
 ## Sestavení
 
