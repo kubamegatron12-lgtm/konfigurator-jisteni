@@ -8,7 +8,7 @@ Knihovna `kjcore` je jádro konfigurátoru (projekt `src/Kj.Core`: výpočty pod
 
 | Platforma | Soubory | Stav ověření |
 |---|---|---|
-| Windows x64 | `bin/kjcore.dll`, `lib/kjcore.lib` (import knihovna pro MSVC), `bin/kjcore.pdb` (ladicí symboly) | sestavuje a testuje workflow GitHub Actions (MSVC, `ci/native.ps1`) |
+| Windows x64 | `bin/kjcore.dll` (16,7 MB), `lib/kjcore.lib` (import knihovna pro MSVC), `bin/kjcore.pdb` (ladicí symboly) | sestaveno a otestováno ve workflow GitHub Actions (Windows Server, MSVC, `ci/native.ps1`) – 17. 12. 2026 vše prošlo |
 | Linux x64 | `kjcore.so` (pro linkování přejmenovat na `libkjcore.so`) | sestaveno a otestováno gcc v kontejneru vývoje |
 
 Ověřená fakta o NativeAOT (zdroje: Microsoft Learn – [Building native libraries](https://learn.microsoft.com/dotnet/core/deploying/native-aot/libraries), [Native code interop with Native AOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot/interop), [Native AOT deployment](https://learn.microsoft.com/dotnet/core/deploying/native-aot/)):
@@ -223,10 +223,10 @@ hotovo
 
 | Test | Co ověřuje | Kde |
 |---|---|---|
-| `tests/c/smoke.c` | okrajové vstupy (`NULL`, neplatný JSON, neplatný handle, volání po zavření), pomocné funkce JSON včetně UTF-8, 200 opakovaných volání, 4 vlákna × 20 volání nad jednou instancí, druhá instance | Linux gcc (prošlo), Windows MSVC v CI |
-| `tests/c/replay.c` + `tests/Kj.Replay` + `tests/c/make_requests.py` | **shodu nativní knihovny s řízenou implementací** na 1 009 požadavcích: 200 referenčních projektů verze 1.6.0 × (vyhodnocení, výkres AC, výkres DC, kusovník, vlastnosti) + portál a číselníky; výstupy musí být bajtově shodné | Linux (shoda, 0 chyb), Windows v CI |
+| `tests/c/smoke.c` | okrajové vstupy (`NULL`, neplatný JSON, neplatný handle, volání po zavření), pomocné funkce JSON včetně UTF-8, 200 opakovaných volání, 4 vlákna × 20 volání nad jednou instancí, druhá instance | Linux gcc i Windows MSVC – prošlo |
+| `tests/c/replay.c` + `tests/Kj.Replay` + `tests/c/make_requests.py` | **shodu nativní knihovny s řízenou implementací** na 1 009 požadavcích: 200 referenčních projektů verze 1.6.0 × (vyhodnocení, výkres AC, výkres DC, kusovník, vlastnosti) + portál a číselníky; výstupy musí být bajtově shodné | Linux i Windows – bajtová shoda, 0 chybových odpovědí |
 | `tests/Kj.Tests/ApiTests.cs` | rozhraní JSON v řízeném kódu (stejný kód volá knihovna) | `dotnet test` |
-| `examples/c/example.c` | typický průběh | Linux gcc (prošlo), Windows MSVC v CI |
+| `examples/c/example.c` | typický průběh | Linux gcc i Windows MSVC – prošlo |
 
 Sestavení ručně:
 
@@ -245,7 +245,7 @@ dotnet publish src/Kj.Native -c Release -r linux-x64 -o dist/kjcore
 ## 7. Omezení a rizika
 
 - **Architektura:** sestavuje se pro **x64**. Pro ARM64 (Windows on ARM) lze použít `-r win-arm64` – NativeAOT tuto platformu podporuje, sestavení ale nebylo ověřeno (předpoklad). 32bitová verze se nesestavuje.
-- **Velikost:** DLL má řádově 17 MB (runtime + vestavěná databáze přístrojů a značek); ladicí symboly `.pdb` se k uživatelům distribuovat nemusí.
+- **Velikost:** DLL má 16,7 MB (runtime + vestavěná databáze přístrojů a značek); ladicí symboly `.pdb` se k uživatelům distribuovat nemusí.
 - **Jeden výrobce dat:** databáze přístrojů je vestavěná v DLL – aktualizace dat = nová verze DLL. Ceny a artikly uživatele jsou v úložišti mimo DLL.
 - **Online funkce** konfigurátoru (aktualizace katalogu OEZ z PDF, ceny z e-shopu) rozhraní C zatím nezpřístupňuje; data z nich, uložená v úložišti, ale knihovna používá.
 - **Kompatibilita ABI:** při změně funkcí v `kjcore.h` se zvýší `KJ_ABI`; nové příkazy JSON ABI nemění. ElektroCAD by měl při startu ověřit `kj_abi() == KJ_ABI`.
