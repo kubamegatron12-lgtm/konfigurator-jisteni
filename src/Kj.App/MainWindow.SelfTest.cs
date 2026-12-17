@@ -60,6 +60,8 @@ public partial class MainWindow
                 foreach (var kv in LOAD.Where(kv => kv.Value.Cats.Contains(S.PRJ.Category))) AddItem("ac", kv.Key);
                 foreach (var k in DCT.Keys) AddItem("dc", k);
                 AddItem("pv", "pv");
+                // elektronický jistič Weidmüller maxGUARD u řídicího systému 24 V DC
+                var plc = S.PRJ.Items.LastOrDefault(x => x.Kind == "dc" && x.DcType == "dcCtrl"); if (plc != null) { plc.DcProt = "elm"; Update(); }
                 await Idle();
                 var errs = S.PRJ.Items.Where(x => S.EV.TryGetValue(x.Id, out var e) && e.Error != null).Select(x => Calc.BmkOf(x)).ToList();
                 Check($"vyhodnocení bez chyb výpočtu ({cat})", errs.Count == 0, $"{S.PRJ.Items.Count} spotřebičů, nevyhovuje {S.SUM.Bad.Count}{(errs.Count > 0 ? ", chyby: " + string.Join(", ", errs) : "")}");

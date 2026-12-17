@@ -7,7 +7,7 @@ namespace Kj.Core;
 /// <summary>Online přístup ke katalogům výrobců (jen weby výrobců a jejich CDN).</summary>
 public static class Online
 {
-    static readonly string[] ALLOWED = { "oez.cz", "oez.com", "schrack.com", "schrackcdn.com", "schrack.cz", "siemens.com", "cicservice.siemens.com", "eaton.com", "lapp.com", "lappkabel.cz", "hornbach.cz" };
+    static readonly string[] ALLOWED = { "oez.cz", "oez.com", "schrack.com", "schrackcdn.com", "schrack.cz", "siemens.com", "cicservice.siemens.com", "eaton.com", "lapp.com", "lappkabel.cz", "hornbach.cz", "weidmueller.com" };
     public static bool Allowed(string url)
     {
         try { var h = new Uri(url).Host; return ALLOWED.Any(d => h == d || h.EndsWith("." + d)); } catch { return false; }

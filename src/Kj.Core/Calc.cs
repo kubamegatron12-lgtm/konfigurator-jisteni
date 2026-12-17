@@ -308,9 +308,11 @@ public sealed class Calc
     {
         var R = new DcCompute();
         R.Ib = s.CurrentMode == "manual" ? Math.Max(s.IbManual, 0) : Math.Max(s.Power, 0) / Math.Max(s.U, 1);
-        R.Poles = s.U <= 220 ? "1" : s.U <= 440 ? "2" : null;
-        R.All = R.Poles != null ? DB.Mcb.Where(x => x.Dc != null && x.P == R.Poles).OrderBy(a => a.Ch, StringComparer.Ordinal).ThenBy(a => a.In).ToList() : new();
-        var cand = R.All.Where(x => x.Ch == s.TripChar && x.In >= R.Ib).ToList();
+        R.Elm = s.DcProt == "elm";
+        R.Poles = R.Elm ? (s.U >= 18 && s.U <= 30 ? "1" : null) : s.U <= 220 ? "1" : s.U <= 440 ? "2" : null;
+        R.All = R.Poles == null ? new() : R.Elm ? DB.Elm.Where(x => x.Kind == "ELM").OrderBy(a => a.In).ToList()
+            : DB.Mcb.Where(x => x.Dc != null && x.P == R.Poles).OrderBy(a => a.Ch, StringComparer.Ordinal).ThenBy(a => a.In).ToList();
+        var cand = R.All.Where(x => (R.Elm || x.Ch == s.TripChar) && x.In >= R.Ib).ToList();
         R.Br = cand.FirstOrDefault();
         if (s.SelBr != "") { var x = R.All.FirstOrDefault(y => y.Code == s.SelBr); if (x != null) { R.Br = x; R.Manual = true; } }
         if (R.Br != null && !R.Manual && s.UpBreaker) { var cur = R.Br; var nb = cand.FirstOrDefault(x => x.In > cur.In); if (nb != null) { R.BaseIn = cur.In; R.Br = nb; R.UpB = true; } }
@@ -319,8 +321,8 @@ public sealed class Calc
         R.C = Engine.Conductor(R.Base);
         if (s.SelCab != "") { var row = R.C.Rows.FirstOrDefault(r => Inv(r.S) == s.SelCab); if (row != null) { R.Cs = row.Clone(); R.Cs.Up = false; R.Cs.Base = R.C.Idx >= 0 ? R.C.Rows[R.C.Idx] : row; R.Cs.Manual = true; } }
         R.Cs ??= Engine.Pick(R.C, s.UpCable);
-        R.Ok = R.Br != null && R.Cs != null && R.Ib <= R.In && R.In <= R.Cs.Izk && R.Cs.Du <= s.MaxDrop && R.Br.Icn >= s.Ik;
-        R.Pr = R.Br != null ? DB.McbPrice(R.Br) : null;
+        R.Ok = R.Br != null && R.Cs != null && R.Ib <= R.In && R.In <= R.Cs.Izk && R.Cs.Du <= s.MaxDrop && (R.Elm || R.Br.Icn >= s.Ik);
+        R.Pr = R.Br != null ? (R.Elm ? DB.PlainPrice(R.Br) : DB.McbPrice(R.Br)) : null;
         R.CabName = R.Cs != null ? $"{(s.Mat == "Cu" ? (s.Ins == "PVC" ? "CYKY-O" : "1-CXKH-R-O") : "AYKY-O")} 2×{Sz(R.Cs.S)}" : "—";
         return R;
     }
@@ -349,6 +351,33 @@ public sealed class Calc
         L.Add(Bl($"-W{num}", $"Kabel {cab.Name}", CabMfr(cab.Row.Fam), cab.Name, cab.Row.Art, s.Length, "m", cab.Pr));
         return L;
     }
+    /* ================= řadové svorky Weidmüller (A2C, PUSH IN) ================= */
+    static List<string> AcConds(NetDef n)
+    {
+        var c = new List<string> { "L1" }; if (n.Ph == 3) { c.Add("L2"); c.Add("L3"); }
+        if (n.Pen) c.Add("PEN"); else { if (n.N) c.Add("N"); if (n.Pe) c.Add("PE"); }
+        return c;
+    }
+    public Dev? TerminalFor(string cond, double S)
+    {
+        string kind = cond is "PE" or "PEN" ? "PE" : cond == "N" ? "BL" : "FT";
+        return DB.Terminal.Where(x => x.Kind == kind && x.S >= S - 1e-9).OrderBy(x => x.S).FirstOrDefault()
+            ?? (kind == "BL" ? DB.Terminal.Where(x => x.Kind == "FT" && x.S >= S - 1e-9).OrderBy(x => x.S).FirstOrDefault() : null);
+    }
+    /// <summary>Svorky jedné větve na svorkovnici rozvaděče (-X1 AC, -X2 DC) podle vodičů a průřezu kabelu.</summary>
+    public List<BomLine> TermLines(string strip, IEnumerable<string> conds, double S)
+    {
+        var L = new List<BomLine>(); if (PRJ.Terminals != "weidmuller" || S <= 0) return L;
+        foreach (var g in conds.GroupBy(c => c))
+        {
+            var t = TerminalFor(g.Key, S); int q = g.Count();
+            if (t == null) { L.Add(Bl(strip, $"Řadová svorka ≥ {Sz(S)} mm² (doplňte z katalogu)", "—", $"svorka {Sz(S)} mm²", "", q, "ks", Pr.None, "obecné")); continue; }
+            string what = t.Kind == "PE" ? (g.Key == "PEN" ? "ochranná PE (pro PEN, označte modře)" : "ochranná PE") : t.Kind == "BL" ? "průchozí modrá (N)" : g.Key == "N" ? "průchozí (N – označte modře)" : "průchozí";
+            L.Add(Bl(strip, $"Řadová svorka {what} {t.Size} mm², PUSH IN", t.M, t.Code, t.Ord, q, "ks", DB.PlainPrice(t), t.Ver));
+        }
+        return L;
+    }
+
     static ShortInfo AcShort(AcR? r)
     {
         if (r == null) return new ShortInfo();
@@ -510,7 +539,7 @@ public sealed class Calc
         var cmpRows = r.Manual ? new List<AcR> { r }.Concat(X.Rows).ToList() : X.Rows;
         foreach (var x in cmpRows) E.Cmp.Add(new CmpRow { M = x.M, Manual = x.Manual, Prot = x.Rc.Replaces ? "—" : x.Br.Code, Icn = x.Icn, Rcd = !x.HasR ? "—" : x.Rc.Code, RcdMissing = !x.HasR && x.Rc.Kind == "missing", Cab = x.Cab.Name, Total = x.Total, Pst = x.Pst, Pass = x.Pass, Chosen = x == r });
         E.Pass = r.Pass; (E.Err, E.Warn) = Cnt(C);
-        E.Bom = AcBomLines(r, s, num); E.Short = AcShort(r); E.Total = r.Total;
+        E.Bom = AcBomLines(r, s, num); E.Bom.AddRange(TermLines("-X1", AcConds(n), cab.S)); E.Short = AcShort(r); E.Total = r.Total;
         return E;
     }
 
@@ -541,7 +570,8 @@ public sealed class Calc
         var s = it; int num = it.Num; var R = ComputeDc(s); double ib = R.Ib; var br = R.Br; var cs = R.Cs; double In = R.In;
         var E = new EvalResult { Kind = "dc", It = it, S = s, Ib = ib, P = ib * s.U / 1e3, Dc = R, Ph = 0 };
         E.Kpis.Add(new("Proud I", $"{F(ib)} A", s.CurrentMode == "manual" ? "zadáno" : $"P {F(s.Power, 0)} W / {J(s.U)} V"));
-        E.Kpis.Add(new("DC jistič", br != null ? $"{br.Ch}{J(br.In)} {br.P}P" : "—", br != null ? $"DC {J(br.Dc)} V · {J(br.Icn)} kA{(R.UpB ? " · +1" : "")}" : "mimo rozsah", true));
+        if (R.Elm) E.Kpis.Add(new("Elektronický jistič", br != null ? br.Code : "—", br != null ? $"{J(br.In)} A · 24 V DC · maxGUARD{(R.UpB ? " · +1" : "")}" : "mimo rozsah", true));
+        else E.Kpis.Add(new("DC jistič", br != null ? $"{br.Ch}{J(br.In)} {br.P}P" : "—", br != null ? $"DC {J(br.Dc)} V · {J(br.Icn)} kA{(R.UpB ? " · +1" : "")}" : "mimo rozsah", true));
         E.Kpis.Add(new("Vodič", cs != null ? $"{Sz(cs.S)} mm²" : "—", $"{R.CabName}{(cs != null && cs.Up ? " · +1" : "")}", true));
         E.Kpis.Add(new("Úbytek ΔU", cs != null ? $"{F(cs.Du)} %" : "—", cs != null ? $"{F(cs.Du * s.U / 100)} V" : ""));
         E.Kpis.Add(new("Ztráty ve vedení", cs != null ? $"{F(ib * ib * 2 * s.Length * Engine.RHO[s.Mat] / cs.S, 1)} W" : "—", "P = I²·R"));
@@ -552,12 +582,22 @@ public sealed class Calc
             E.Meters.Add(new("Úbytek / limit", cs.Du, s.MaxDrop, $"{F(cs.Du / s.MaxDrop * 100, 0)} %"));
         }
         var brOv = new Override { Key = "selBr", Val = s.SelBr };
-        Groups(brOv, R.All, x => $"{x.M} {x.Ser} {x.P}P", x => $"{x.Code} · {x.Ch}{J(x.In)} · DC {J(x.Dc)} V");
+        if (R.Elm) Groups(brOv, R.All, x => $"{x.M} {x.Ser}", x => $"{x.Code} · {J(x.In)} A · 24 V DC");
+        else Groups(brOv, R.All, x => $"{x.M} {x.Ser} {x.P}P", x => $"{x.Code} · {x.Ch}{J(x.In)} · DC {J(x.Dc)} V");
         var cabOv = new Override { Key = "selCab", Val = s.SelCab };
         foreach (var x in R.C.Rows) cabOv.Opts.Add(new OptItem(Inv(x.S), $"2×{Sz(x.S)} mm² · Iz,kor {F(x.Izk, 1)} A · ΔU {F(x.Du)} %", $"{s.Mat}/{s.Ins} 2 žíly"));
         Dev? cabRow = cs != null ? (DB.Cables.FirstOrDefault(x => x.Fam == (s.Ins == "PVC" ? "CYKY" : "CXKH") && x.Fmt.StartsWith("2") && x.S == cs.S) ?? new Dev { Name = R.CabName, Fam = s.Mat == "Cu" ? (s.Ins == "PVC" ? "CYKY" : "CXKH") : "AYKY", Fmt = "2X", S = cs.S }) : null;
         var cabPr = cabRow != null ? DB.CablePrice(cabRow) : Pr.None;
-        if (br != null)
+        if (br != null && R.Elm)
+        {
+            var b = new DevBlock { Bmk = $"-F{num}", Fn = $"Elektronický jistič · {br.M} {br.Ser}", Pr = R.Pr, Its = { br }, Ov = brOv };
+            b.Rows.Add(new("Typové číslo", br.Code)); b.Rows.Add(new("Obj. číslo", br.Ord));
+            b.Rows.Add(new("Jmenovitý proud", $"{J(br.In)} A")); b.Rows.Add(new("Napětí", "24 V DC (napájení 18…30 V DC)"));
+            if (R.UpB) b.Rows.Add(new("Předimenzováno", $"z {J(R.BaseIn)} A"));
+            b.Rows.Add(new("Poznámka", "modul systému maxGUARD; napájecí modul AMG FIM-0 je v kusovníku DC přípojnice – skladbu systému ověřte v katalogu výrobce", "small"));
+            E.Reco.Add(b);
+        }
+        else if (br != null)
         {
             var b = new DevBlock { Bmk = $"-F{num}", Fn = $"DC jistič · {br.M} {br.Ser}", Pr = R.Pr, Its = { br }, Ov = brOv };
             b.Rows.Add(new("Typové číslo", br.Code)); b.Rows.Add(new("Obj. číslo", string.IsNullOrEmpty(br.Ord) ? "—" : br.Ord));
@@ -568,8 +608,9 @@ public sealed class Calc
         }
         else
         {
-            var b = new DevBlock { Bmk = $"-F{num}", Fn = "DC jistič", Ov = R.Poles != null ? brOv : null };
-            b.Rows.Add(new("Stav", R.Poles != null ? $"Pro {F(ib)} A není jistič LTN-UC (max. 63 A)." : $"{J(s.U)} V DC překračuje 440 V (LTN-UC 2P) – použijte DC odpojovač s pojistkami gPV/gR nebo DC jistič vyššího napětí.", "small"));
+            var b = new DevBlock { Bmk = $"-F{num}", Fn = R.Elm ? "Elektronický jistič" : "DC jistič", Ov = R.Poles != null ? brOv : null };
+            if (R.Elm) b.Rows.Add(new("Stav", R.Poles == null ? $"Elektronické jističe maxGUARD jsou pro 24 V DC (napájení 18…30 V); obvod má {J(s.U)} V DC – zvolte DC jistič." : $"Pro {F(ib)} A není elektronický jistič maxGUARD (max. 18 A) – zvolte DC jistič.", "small"));
+            else b.Rows.Add(new("Stav", R.Poles != null ? $"Pro {F(ib)} A není jistič LTN-UC (max. 63 A)." : $"{J(s.U)} V DC překračuje 440 V (LTN-UC 2P) – použijte DC odpojovač s pojistkami gPV/gR nebo DC jistič vyššího napětí.", "small"));
             E.Reco.Add(b);
         }
         if (cs != null)
@@ -582,7 +623,12 @@ public sealed class Calc
         }
         var C = E.Msgs;
         if (R.Manual || (cs != null && cs.Manual)) C.Add(M(R.Ok ? "info" : "warn", "Ruční volba přístrojů", R.Ok ? "Vybrané přístroje vyhovují." : "Vybrané přístroje nesplňují některou kontrolu."));
-        C.Add(M(br != null ? ((br.Dc ?? 0) >= s.U && br.Icn >= s.Ik ? "ok" : "bad") : "bad", "DC napětí a vypínací schopnost", br != null ? $"{br.Ser} {br.P}P: DC {J(br.Dc)} V {((br.Dc ?? 0) >= s.U ? "≥" : "<")} {J(s.U)} V, Icn {J(br.Icn)} kA {(br.Icn >= s.Ik ? "≥" : "<")} {F(s.Ik, 1)} kA" : "Není vhodný DC jistič v databázi.", "ČSN EN 60898-2"));
+        if (R.Elm)
+        {
+            C.Add(M(br != null ? "ok" : "bad", "Elektronický jistič (maxGUARD)", br != null ? $"{br.Code}: {J(br.In)} A, 24 V DC; napájení 18…30 V DC – obvod {J(s.U)} V DC" : "Pro tento obvod není vhodný modul maxGUARD (24 V DC, max. 18 A).", "datový list výrobce"));
+            C.Add(M("info", "Vypnutí zkratu", "Elektronický jistič vypíná řízeně podle proudu; zdroj musí dodat proud potřebný k vypnutí a vypínací schopnost se neposuzuje jako u jističe – ověřte v datovém listu.", "datový list výrobce"));
+        }
+        else C.Add(M(br != null ? ((br.Dc ?? 0) >= s.U && br.Icn >= s.Ik ? "ok" : "bad") : "bad", "DC napětí a vypínací schopnost", br != null ? $"{br.Ser} {br.P}P: DC {J(br.Dc)} V {((br.Dc ?? 0) >= s.U ? "≥" : "<")} {J(s.U)} V, Icn {J(br.Icn)} kA {(br.Icn >= s.Ik ? "≥" : "<")} {F(s.Ik, 1)} kA" : "Není vhodný DC jistič v databázi.", "ČSN EN 60898-2"));
         if (br != null) C.Add(M(ib <= In ? "ok" : "bad", "Ib ≤ In", $"{F(ib)} A ≤ {J(In)} A", "ČSN 33 2000-4-43"));
         if (cs != null)
         {
@@ -590,13 +636,15 @@ public sealed class Calc
             C.Add(M(cs.Du <= s.MaxDrop ? "ok" : "bad", "Úbytek napětí DC", $"ΔU = 2·I·L·ρ/(S·U) = {F(cs.Du)} % ≤ {F(s.MaxDrop, 1)} %", "ČSN 33 2000-5-52, 525"));
         }
         else C.Add(M("bad", "Vodič", "Žádný průřez do 120 mm² nevyhovuje.", "ČSN 33 2000-5-52"));
-        C.Add(M("info", "Polarita a oblouk", "DC oblouk nemá průchod nulou – jen přístroje s DC jmenovitými hodnotami; LTN-UC je polarizovaný.", "ČSN EN 60898-2"));
+        if (!R.Elm) C.Add(M("info", "Polarita a oblouk", "DC oblouk nemá průchod nulou – jen přístroje s DC jmenovitými hodnotami; LTN-UC je polarizovaný.", "ČSN EN 60898-2"));
         if (s.U <= 60) C.Add(M("info", "SELV / PELV", "Do 60 V DC lze řešit jako SELV/PELV při bezpečném zdroji.", "ČSN 33 2000-4-41, 414"));
-        if (br != null) E.Bom.Add(Bl($"-F{num}", $"DC jistič {br.Ch}{J(br.In)} {br.P}P, {J(br.Dc)} V DC", br.M, br.Code, br.Ord, 1, "ks", R.Pr, br.Ver));
+        if (br != null) E.Bom.Add(R.Elm ? Bl($"-F{num}", $"Elektronický jistič {J(br.In)} A, 24 V DC (maxGUARD)", br.M, br.Code, br.Ord, 1, "ks", R.Pr, br.Ver)
+            : Bl($"-F{num}", $"DC jistič {br.Ch}{J(br.In)} {br.P}P, {J(br.Dc)} V DC", br.M, br.Code, br.Ord, 1, "ks", R.Pr, br.Ver));
         if (cs != null) E.Bom.Add(Bl($"-W{num}", $"Kabel {R.CabName}", "—", R.CabName, "", s.Length, "m", cabPr));
+        if (cs != null) E.Bom.AddRange(TermLines("-X2", new[] { "L+", "L−" }, cs.S));
         E.Pass = R.Ok; (E.Err, E.Warn) = Cnt(C);
         E.Norm = NormTableOf(R.Base, "2X", "industrial", s.UpCable);
-        E.Short = new ShortInfo { Prot = br != null ? $"{br.Ch}{J(br.In)} {br.P}P DC" : "—", Rcd = "—", Cab = R.CabName, Du = cs?.Du };
+        E.Short = new ShortInfo { Prot = br == null ? "—" : R.Elm ? $"{br.Code}" : $"{br.Ch}{J(br.In)} {br.P}P DC", Rcd = "—", Cab = R.CabName, Du = cs?.Du };
         E.Total = Pr.Sum(E.Bom.Select(l => l.Pr.Mul(l.Q)).ToArray()).Vat;
         return E;
     }
@@ -690,10 +738,18 @@ public sealed class Calc
         if (mm != null) bom.Add(Bl($"-W{num}.2", $"Solární kabel H1Z2Z2-K 1×{Sz(mm.S)}", "—", $"H1Z2Z2-K 1x{Sz(mm.S)}", "", 2 * s.Lmain, "m", PvRow(mm.S) is Dev pr2 ? DB.CablePrice(pr2) : Pr.None));
         if (r.FuseNeeded && r.Fuse != null) bom.Add(Bl($"-F{num}.1", $"Pojistková vložka gPV {J(r.Fuse)} A 10×38, ≥ {J(ul)} V DC (+ odpínač)", "—", $"gPV {J(r.Fuse)} A 10x38", "", 2 * s.Np, "ks", Pr.None, "obecné"));
         double spd = Math.Ceiling(r.VocMax / 50) * 50;
-        bom.Add(Bl($"-F{num}.2", $"Přepěťová ochrana DC T2, Ucpv ≥ {J(spd)} V", "—", $"SPD T2 DC {J(spd)} V", "", 1, "ks", Pr.None, "obecné"));
+        var wspd = PRJ.Spd == "weidmuller" ? DB.Spd.Where(x => (x.Dc ?? 0) >= spd).OrderBy(x => x.Dc).FirstOrDefault() : null;
+        if (wspd != null) bom.Add(Bl($"-F{num}.2", $"Přepěťová ochrana DC T2 pro FV, Ucpv {J(wspd.Dc)} V ({wspd.Ser} 3)", wspd.M, wspd.Code, wspd.Ord, 1, "ks", DB.PlainPrice(wspd), wspd.Ver));
+        else bom.Add(Bl($"-F{num}.2", $"Přepěťová ochrana DC T2, Ucpv ≥ {J(spd)} V", "—", $"SPD T2 DC {J(spd)} V", "", 1, "ks", Pr.None, "obecné"));
+        if (wspd != null && E.Reco.FirstOrDefault(b => b.Fn == "Přepěťová ochrana DC") is DevBlock sb)
+        {
+            sb.Fn = $"Přepěťová ochrana DC · {wspd.M} {wspd.Ser}"; sb.Pr = DB.PlainPrice(wspd); sb.Its.Add(wspd);
+            sb.Rows.Insert(0, new PRow("Typové číslo", wspd.Code)); sb.Rows.Insert(1, new PRow("Obj. číslo", wspd.Ord));
+            sb.Rows[2] = new PRow("Typ", $"T2, 3pólová, Ucpv {J(wspd.Dc)} V DC (požadavek ≥ {J(spd)} V)");
+        }
         bom.Add(Bl($"-Q{num}.1", $"DC odpojovač DC-PV2 ≥ {J(ul)} V, ≥ {J(Math.Ceiling(r.IArr))} A", "—", $"DC odpojovač {J(ul)} V {J(Math.Ceiling(r.IArr))} A", "", 1, "ks", Pr.None, "obecné"));
         bom.Add(Bl($"-U{num}", $"Střídač {F(s.Pac, 1)} kW AC (dle zvoleného typu)", "—", $"Střídač {F(s.Pac, 1)} kW", "", 1, "ks", Pr.None, "obecné"));
-        if (ar != null) bom.AddRange(AcBomLines(ar, acSide, num));
+        if (ar != null) { bom.AddRange(AcBomLines(ar, acSide, num)); bom.AddRange(TermLines("-X1", AcConds(ac.N), ar.Cab.S)); }
         E.Pass = dcOk && ar != null && ar.Pass; (E.Err, E.Warn) = Cnt(C);
         var sh = AcShort(ar);
         E.Short = new ShortInfo { Prot = ar != null ? sh.Prot : "—", Rcd = ar != null ? sh.Rcd : "—", Cab = $"H1Z2Z2-K 1×{Sz(cab.S)} / {(ar != null ? ar.Cab.Name : "—")}", Du = cab.Du };
@@ -759,8 +815,30 @@ public sealed class Calc
         for (int k = 0; k < SUM.Groups.Count; k++)
         {
             var g = SUM.Groups[k];
-            if (g.Items.Count > 0) lines.Add(Bl($"-G0.{k + 1}", $"Napájecí zdroj {J(g.U)} V DC, výstup ≥ {F(g.Src, 1)} A (doporučení ΣI + 25 %)", "—", $"zdroj {J(g.U)} V DC ≥ {J(Math.Ceiling(g.Src))} A", "", 1, "ks", Pr.None, "obecné"));
+            if (g.Items.Count == 0) continue;
+            var psu = PRJ.Psu == "weidmuller" && g.U == 24 ? DB.Psu.Where(x => x.In >= g.Src - 1e-9).OrderBy(x => x.In).FirstOrDefault() : null;
+            if (psu != null) lines.Add(Bl($"-G0.{k + 1}", $"Napájecí zdroj 24 V DC {J(psu.In)} A / {J(psu.Max)} W, vstup 1f AC (ΣI {F(g.I, 1)} A + 25 % = {F(g.Src, 1)} A)", psu.M, psu.Code, psu.Ord, 1, "ks", DB.PlainPrice(psu), psu.Ver));
+            else lines.Add(Bl($"-G0.{k + 1}", $"Napájecí zdroj {J(g.U)} V DC, výstup ≥ {F(g.Src, 1)} A (doporučení ΣI + 25 %)", "—", $"zdroj {J(g.U)} V DC ≥ {J(Math.Ceiling(g.Src))} A", "", 1, "ks", Pr.None, "obecné"));
+            if (g.Items.Any(x => x.DcProt == "elm" && EV.TryGetValue(x.Id, out var e) && e.Dc?.Elm == true && e.Dc.Br != null))
+            {
+                var fim = DB.Elm.FirstOrDefault(x => x.Kind == "FIM");
+                if (fim != null) lines.Add(Bl($"-F0.{k + 1}", "Napájecí modul systému maxGUARD 24 V DC (skladbu systému ověřte v katalogu)", fim.M, fim.Code, fim.Ord, 1, "ks", DB.PlainPrice(fim), fim.Ver));
+            }
         }
+        // koncové desky (jedna na velikost svorky) a koncové držáky (dva na svorkovnici)
+        if (PRJ.Terminals == "weidmuller")
+            foreach (var strip in new[] { "-X1", "-X2" })
+            {
+                var sizes = lines.Where(l => l.Bmk == strip).Select(l => DB.Terminal.FirstOrDefault(t => t.Code == l.Code)).Where(t => t != null).Select(t => t!.Size).Distinct().ToList();
+                if (sizes.Count == 0) continue;
+                foreach (var sz in sizes)
+                {
+                    var ep = DB.Terminal.FirstOrDefault(t => t.Kind == "EP" && t.Size == sz);
+                    if (ep != null) lines.Add(Bl(strip, $"Koncová deska pro svorky {ep.Code.Replace("AEP 2C ", "A2C ")}", ep.M, ep.Code, ep.Ord, 1, "ks", DB.PlainPrice(ep), ep.Ver));
+                }
+                var eb = DB.Terminal.FirstOrDefault(t => t.Kind == "EB");
+                if (eb != null) lines.Add(Bl(strip, "Koncový držák na lištu TS 35", eb.M, eb.Code, eb.Ord, 2, "ks", DB.PlainPrice(eb), eb.Ver));
+            }
         var m = new Dictionary<string, BomLine>(); var order = new List<string>();
         foreach (var l in lines)
         {

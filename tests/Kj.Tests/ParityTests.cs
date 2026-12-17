@@ -24,7 +24,9 @@ public class ParityTests
     {
         var s = new Session(Path.Combine(Path.GetTempPath(), "kj-test-" + Guid.NewGuid().ToString("N") + ".json"));
         s.BuildDb();
-        var p = s.LoadPrj(new JsonObject { ["name"] = "T", ["supply"] = supply, ["earth"] = earth, ["category"] = category, ["prot"] = prot, ["ra"] = 30, ["items"] = new JsonArray() });
+        var p = s.LoadPrj(new JsonObject { ["name"] = "T", ["supply"] = supply, ["earth"] = earth, ["category"] = category, ["prot"] = prot, ["ra"] = 30, ["items"] = new JsonArray(),
+            // verze 1.6.0 neměla položky Weidmüller (svorky, zdroje, přepěťové ochrany) – pro porovnání vypnuto
+            ["terminals"] = "none", ["psu"] = "generic", ["spd"] = "generic" });
         s.WS = new Workspace { Projects = { p } };
         var c = new Calc(s.DB, p);
         var types = Defs.LOAD.Where(kv => kv.Value.Cats.Contains(category)).Select(kv => ("ac", kv.Key)).ToList();

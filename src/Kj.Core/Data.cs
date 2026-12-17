@@ -60,6 +60,11 @@ public sealed class DbFile
     [JsonPropertyName("cables")] public List<Dev> Cables { get; set; } = new();
     [JsonPropertyName("fuse")] public List<Dev> Fuse { get; set; } = new();
     [JsonPropertyName("fuseHolder")] public List<Dev> FuseHolder { get; set; } = new();
+    // Weidmüller: řadové svorky, napájecí zdroje 24 V DC, přepěťové ochrany FV, elektronické jističe maxGUARD
+    [JsonPropertyName("terminal")] public List<Dev> Terminal { get; set; } = new();
+    [JsonPropertyName("psu")] public List<Dev> Psu { get; set; } = new();
+    [JsonPropertyName("spd")] public List<Dev> Spd { get; set; } = new();
+    [JsonPropertyName("elm")] public List<Dev> Elm { get; set; } = new();
 }
 
 /// <summary>Cena s DPH a její stav (ověřeno / vaše / odhad / chybí).</summary>
@@ -180,6 +185,7 @@ public sealed class Db
 {
     public const double VAT = 0.21;
     public List<Dev> Mcb = new(), Rcd = new(), Fuse = new(), FuseHolder = new(), Cables = new();
+    public List<Dev> Terminal = new(), Psu = new(), Spd = new(), Elm = new();
     public List<string> Mfrs = new(), RcdMfrs = new();
     public string BaseDate = "";
     public bool Online;
@@ -221,6 +227,7 @@ public sealed class Db
         {
             Mcb = mcb.Select(WithP).ToList(), Rcd = rcd.Select(WithP).ToList(),
             Fuse = B.Fuse.Select(WithP).ToList(), FuseHolder = B.FuseHolder.Select(WithP).ToList(),
+            Terminal = B.Terminal.Select(WithP).ToList(), Psu = B.Psu.Select(WithP).ToList(), Spd = B.Spd.Select(WithP).ToList(), Elm = B.Elm.Select(WithP).ToList(),
             Cables = B.Cables.Select(c => store.Prices.TryGetValue(c.Name, out var u) && u != null ? WithUser(c, u) : c).ToList(),
             BaseDate = B.Date, Online = store.Oez != null, OnlineDate = store.Oez?.Date ?? "", EurRate = store.EurRate > 0 ? store.EurRate : 24.3,
         };
@@ -230,7 +237,7 @@ public sealed class Db
         static Dev WithUser(Dev c, PriceSrc u) { var d = c.Clone(); d.Price = u; d.User = true; return d; }
     }
 
-    public int DeviceCount => Mcb.Count + Rcd.Count + Fuse.Count + FuseHolder.Count;
+    public int DeviceCount => Mcb.Count + Rcd.Count + Fuse.Count + FuseHolder.Count + Terminal.Count + Psu.Count + Spd.Count + Elm.Count;
     public string Info()
     {
         string d;
@@ -280,7 +287,9 @@ public sealed class Db
         var b = peers.OrderBy(a => Math.Abs(Math.Log(Cu(a) / Cu(c)))).First();
         return new Pr { Vat = ToVat(b.Price) * Math.Pow(Cu(c) / Cu(b), .85), St = "odhad", Src = b.Price, Basis = b.Name };
     }
-    public IEnumerable<Dev> AllDev() => Mcb.Concat(Rcd).Concat(Fuse).Concat(FuseHolder);
+    public IEnumerable<Dev> AllDev() => Mcb.Concat(Rcd).Concat(Fuse).Concat(FuseHolder).Concat(Terminal).Concat(Psu).Concat(Spd).Concat(Elm);
+    /// <summary>Cena položky bez odhadu z podobných výrobků (sortiment Weidmüller zatím bez veřejných cen).</summary>
+    public Pr PlainPrice(Dev x) => x.Price != null ? new Pr { Vat = ToVat(x.Price), St = x.User ? "vaše" : "ověřeno", Src = x.Price } : Pr.None;
 
     /* ================= datasheety ================= */
     public record DsLink(string Label, string Url, bool Schrack = false);
@@ -292,6 +301,7 @@ public sealed class Db
         else if (it.M == "Siemens") { L.Add(new("Datasheet Siemens (PDF)", $"https://tableeditor.cicservice.siemens.com/teddatasheet/?format=PDF&mlfbs={c}&language=cs&caller=documentservice")); L.Add(new("SiePortal", $"https://sieportal.siemens.com/cs-cz/products-services/detail/{c}")); }
         else if (it.M == "Eaton") L.Add(!string.IsNullOrEmpty(it.Eaton) ? new($"Eaton {it.Eaton}", $"https://www.eaton.com/cz/cs-cz/skuPage.{it.Eaton}.html") : new("Vyhledat na eaton.com", $"https://www.eaton.com/cz/cs-cz/site-search.html.searchTerm${c}.tabs$all.html"));
         else if (it.M == "Schrack Technik") { L.Add(new("Datasheet Schrack", it.Doc, true)); L.Add(new("Datový list řady BM6", "https://image.schrackcdn.com/datenblaetter/h_bm61xxxx--_de.pdf")); }
+        else if (it.M == "Weidmüller" && !string.IsNullOrEmpty(it.Ord)) { L.Add(new("Datový list Weidmüller (PDF)", $"https://datasheet.weidmueller.com/pdf/en/{it.Ord}/scope/2/")); L.Add(new("Katalog Weidmüller", $"https://catalog.weidmueller.com/catalog/Start.do?localeId=cz&ObjectID={it.Ord}")); }
         else if (it.Fam == "OLFLEX") L.Add(new("LAPP ÖLFLEX CLASSIC 100", "https://www.lapp.com/cs/cz/oelflex-classic-100-450/750-v/p/0010087"));
         return L;
     }

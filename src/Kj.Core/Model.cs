@@ -33,7 +33,7 @@ public sealed class FamDef { public string Label = "", Ins = "PVC"; public bool 
 
 public static class Defs
 {
-    public const string APP_VER = "2.0.0";
+    public const string APP_VER = "2.1.0";
     public const string APP_NAME = "Konfigurátor jištění a kabeláže";
 
     public static readonly Dictionary<string, NetDef> NET = new()
@@ -196,6 +196,8 @@ public sealed class Item
     [JsonPropertyName("U")] public double U { get; set; } = 24;
     [JsonPropertyName("ins")] public string Ins { get; set; } = "PVC";
     [JsonPropertyName("mat")] public string Mat { get; set; } = "Cu";
+    /// <summary>Jištění DC obvodu: mcb (DC jistič) / elm (elektronický jistič Weidmüller maxGUARD, 24 V DC).</summary>
+    [JsonPropertyName("dcProt")] public string DcProt { get; set; } = "mcb";
     // FV
     [JsonPropertyName("pmax")] public double Pmax { get; set; } = 450;
     [JsonPropertyName("voc")] public double Voc { get; set; } = 41.5;
@@ -246,6 +248,12 @@ public sealed class Project
     [JsonPropertyName("mfrMode")] public string MfrMode { get; set; } = "auto";
     [JsonPropertyName("manufacturer")] public string Manufacturer { get; set; } = "OEZ";
     [JsonPropertyName("prot")] public string Prot { get; set; } = "mcb";
+    /// <summary>Řadové svorky v kusovníku: weidmuller (Weidmüller A2C) / none.</summary>
+    [JsonPropertyName("terminals")] public string Terminals { get; set; } = "weidmuller";
+    /// <summary>Napájecí zdroje DC přípojnic: weidmuller (PRO ECO II, 24 V) / generic (obecná položka).</summary>
+    [JsonPropertyName("psu")] public string Psu { get; set; } = "weidmuller";
+    /// <summary>Přepěťová ochrana DC u FV: weidmuller (VPU PV II) / generic.</summary>
+    [JsonPropertyName("spd")] public string Spd { get; set; } = "weidmuller";
     [JsonPropertyName("seq")] public int Seq { get; set; }
     [JsonPropertyName("items")] public List<Item> Items { get; set; } = new();
     public Project CloneShallowSettings() { var p = (Project)MemberwiseClone(); p.Items = new(); return p; }

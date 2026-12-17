@@ -82,6 +82,9 @@ public sealed class Session
         if (p.Category != "domestic" && p.Category != "industrial") p.Category = def.Category;
         if (!Defs.PROT.ContainsKey(p.Prot ?? "")) p.Prot = "mcb";
         if (p.MfrMode != "fixed") p.MfrMode = "auto";
+        if (p.Terminals != "none") p.Terminals = "weidmuller";
+        if (p.Psu != "generic") p.Psu = "weidmuller";
+        if (p.Spd != "generic") p.Spd = "weidmuller";
         p.Manufacturer ??= "OEZ";
         p.Name = string.IsNullOrEmpty(p.Name) ? def.Name : (p.Name.Length > 80 ? p.Name[..80] : p.Name);
         p.Items = new();
@@ -103,6 +106,7 @@ public sealed class Session
                 if (string.IsNullOrEmpty(it.Id)) it.Id = Ids.NewIid();
                 if (!double.IsFinite(it.X)) it.X = 0; if (!double.IsFinite(it.Y)) it.Y = 0;
                 it.SelBr ??= ""; it.SelRcd ??= ""; it.SelCab ??= ""; it.Phase ??= "auto"; it.MinS ??= "4";
+                if (it.DcProt != "elm") it.DcProt = "mcb";
                 p.Items.Add(it);
             }
         p.Seq = Math.Max(p.Seq, p.Items.Select(x => x.Num).DefaultIfEmpty(0).Max());
@@ -158,7 +162,7 @@ public sealed class Session
 
     static Project KeepSettings(Project src, string name, string code) => new()
     {
-        Category = src.Category, Supply = src.Supply, Earth = src.Earth, Ra = src.Ra, Ik = src.Ik, Zs0 = src.Zs0, Beta = src.Beta, MfrMode = src.MfrMode, Manufacturer = src.Manufacturer, Prot = src.Prot, Name = name, Code = code,
+        Category = src.Category, Supply = src.Supply, Earth = src.Earth, Ra = src.Ra, Ik = src.Ik, Zs0 = src.Zs0, Beta = src.Beta, MfrMode = src.MfrMode, Manufacturer = src.Manufacturer, Prot = src.Prot, Terminals = src.Terminals, Psu = src.Psu, Spd = src.Spd, Name = name, Code = code,
     };
     public void NewProject()
     {

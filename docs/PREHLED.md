@@ -1,6 +1,6 @@
 # Konfigurátor jištění a kabeláže – souhrnný přehled projektu
 
-Stav k 15. 12. 2026, verze **2.0.0**. Dokument shrnuje vše podstatné o aplikaci, aby šlo v jiném chatu pokračovat ve vývoji bez znalosti předchozí konverzace.
+Stav k 17. 12. 2026, verze **2.1.0**. Dokument shrnuje vše podstatné o aplikaci, aby šlo v jiném chatu pokračovat ve vývoji bez znalosti předchozí konverzace.
 
 ## 1. Co aplikace dělá
 
@@ -30,7 +30,7 @@ Aplikace neobsahuje Chromium, WebView ani HTML. Ikony rozhraní jsou systémové
 | `src/Kj.Core/Scene.cs`, `Schematic.cs` | výkres jako vektorová scéna (rozměry v j. 0,25 mm, rastr 20 j. = 5 mm), značky ČSN z `Data/symbols.json` |
 | `src/Kj.Core/Session.cs` | zakázka a projekty, soubory `.kjz`/`.kjp`, úložiště `db-user.json`, kusovník zakázky, CSV, import ceníku |
 | `src/Kj.Core/Online.cs` | katalog OEZ Minia z PDF (PdfPig), ceny Schrack z e-shopu; přístup jen na weby výrobců |
-| `src/Kj.Core/Data/` | `devices.json` (přístroje a kabely, ceny), `symbols.json` (bloky převedené 1:1 z DWG uživatele) |
+| `src/Kj.Core/Data/` | `devices.json` (přístroje a kabely, ceny; skupiny terminal, psu, spd, elm = Weidmüller), `symbols.json` (bloky převedené 1:1 z DWG uživatele) |
 | `src/Kj.App/` | WPF: `MainWindow*` (okno, lišta, navigátor, paleta, panely, správa výrobků, aktualizace, tisk, autotest), `PropertiesDialog`, `Forms` (vlastnosti), `SheetView`, `SceneRenderer`, `Theme`, `UiKit` |
 | `tests/Kj.Tests/` | xUnit: jádro, shoda výsledků a výkresu s verzí 1.6.0, soubory, CSV, parser OEZ |
 | `installer/installer.nsi` | instalátor NSIS (Unicode, čeština, pro aktuálního uživatele) |
@@ -66,6 +66,7 @@ Ručně na fyzickém počítači s Windows a na monitoru s vysokým DPI aplikace
 | Verze | Hlavní změny |
 |---|---|
 | 1.0–1.6 | webový konfigurátor, Electron pro Windows, APK pro Android; vícepólové schéma, zakázky, soustavy uzemnění, značky z DWG (podrobně v historii gitu) |
+| 2.1 | výrobce Weidmüller: řadové svorky A2C do kusovníku (-X1, -X2), zdroje PRO ECO II 24 V, přepěťové ochrany VPU PV II pro FV, elektronické jističe maxGUARD pro 24 V DC; volby v projektu (terminals, psu, spd) a u DC spotřebiče (dcProt); objednací čísla z e-shopu a datových listů Weidmüller, ceny chybí |
 | 2.0 | nativní aplikace WPF/.NET 10 pro Windows, převod jádra a výkresu do C# beze změny výsledků, dialog vlastností Vlastnost/Hodnota s kategoriemi, Zpět/Znovu pro všechny úpravy, asociace souborů, přenosná verze s daty vedle exe; ukončen Electron a Android |
 
 ## 8. Zásady a omezení
@@ -76,3 +77,4 @@ Ručně na fyzickém počítači s Windows a na monitoru s vysokým DPI aplikace
 - Ceny a objednací kódy z veřejných katalogů; kódy z objednacího klíče ověřit před objednáním.
 - Chybí digitální podpis (SmartScreen zobrazí varování).
 - Online aktualizace vyžaduje přístup na oez.cz a schrack.com.
+- Weidmüller: web weidmueller.com odmítá automatické stahování (Akamai), objednací čísla byla ověřena přes výsledky vyhledávání na eshop.weidmueller.com, datasheet.weidmueller.com a catalog.weidmueller.com. Ceny Weidmüller nejsou veřejně dostupné – doplnit importem ceníku CSV nebo ručně. Weidmüller nabízí i jističe řady MCB 1077 (např. 2480810000); do výběru jištění vedení nejsou zařazené, dokud se neověří jejich norma (UL 1077 / ČSN EN 60898-1).

@@ -253,7 +253,7 @@ public partial class MainWindow : Window
             p.Name = string.IsNullOrWhiteSpace(d.Name) ? "Projekt" : (d.Name.Length > 80 ? d.Name[..80] : d.Name);
             p.Code = (d.Code ?? "").Trim(); if (p.Code.Length > 20) p.Code = p.Code[..20];
             p.Note = d.Note ?? ""; p.Category = d.Category; p.Supply = d.Supply; p.Earth = d.Earth; p.Ra = d.Ra; p.Ik = d.Ik; p.Zs0 = d.Zs0; p.Beta = d.Beta;
-            p.Prot = d.Prot; p.MfrMode = d.MfrMode; p.Manufacturer = d.Manufacturer;
+            p.Prot = d.Prot; p.MfrMode = d.MfrMode; p.Manufacturer = d.Manufacturer; p.Terminals = d.Terminals; p.Psu = d.Psu; p.Spd = d.Spd;
             RenderPalette();
         }
         else if (draft is Workspace w)

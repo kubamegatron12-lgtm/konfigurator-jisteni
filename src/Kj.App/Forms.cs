@@ -128,8 +128,9 @@ public sealed class Forms
             new() { K = "upCable", L = "Vodič o jeden stupeň výš", T = "chk" },
         } },
         new() { T = "Jištění", F = {
-            new() { K = "ik", L = "Zkratový proud [kA]", T = "num", Step = .1, Min = 0, H = "u baterií i několik kA – viz datasheet zdroje / baterie" },
-            new() { K = "tripChar", L = "Charakteristika", T = "rad", O = _ => L(("C", "C"), ("B", "B")) },
+            new() { K = "dcProt", L = "Jištění vedení", T = "rad", Col = true, O = _ => L(("mcb", "DC jistič"), ("elm", "Elektronický jistič Weidmüller maxGUARD (24 V DC)")), H = "elektronický jistič jen pro 24 V DC (napájení 18…30 V), max. 18 A" },
+            new() { K = "ik", L = "Zkratový proud [kA]", T = "num", Step = .1, Min = 0, H = "u baterií i několik kA – viz datasheet zdroje / baterie", Show = s => I(s).DcProt != "elm" },
+            new() { K = "tripChar", L = "Charakteristika", T = "rad", O = _ => L(("C", "C"), ("B", "B")), Show = s => I(s).DcProt != "elm" },
             new() { K = "upBreaker", L = "Jistič o jeden stupeň výš", T = "chk", H = "jen pokud stále platí In ≤ Iz,kor" },
         } },
     };
@@ -192,6 +193,11 @@ public sealed class Forms
             new() { K = "prot", L = "Výchozí jištění", T = "rad", Col = true, O = _ => PROT.Select(kv => (kv.Key, kv.Value)).ToList() },
             new() { K = "mfrMode", L = "Volba výrobce", T = "rad", O = _ => L(("auto", "Automaticky (nejlevnější vyhovující)"), ("fixed", "Jen zvolený")) },
             new() { K = "manufacturer", L = "Výrobce", T = "sel", O = _ => DB.Mfrs.Concat(DB.MfrsFor("fuseD")).Concat(DB.MfrsFor("fuseC")).Distinct().Select(m => (m, m)).ToList(), Dis = s => ((Project)s).MfrMode != "fixed" },
+        } },
+        new() { T = "Příslušenství rozvaděče", F = {
+            new() { K = "terminals", L = "Řadové svorky v kusovníku", T = "rad", Col = true, O = _ => L(("weidmuller", "Weidmüller A2C (PUSH IN) podle průřezu"), ("none", "Nezahrnovat")), H = "svorkovnice -X1 (AC) a -X2 (DC): svorky podle vodičů a průřezu kabelu, koncové desky a držáky" },
+            new() { K = "psu", L = "Napájecí zdroj DC přípojnice", T = "rad", Col = true, O = _ => L(("weidmuller", "Weidmüller PRO ECO II (24 V DC)"), ("generic", "Obecná položka")), H = "zdroj ≥ ΣI + 25 %; pro jiné napětí než 24 V zůstává obecná položka" },
+            new() { K = "spd", L = "Přepěťová ochrana DC (FV)", T = "rad", Col = true, O = _ => L(("weidmuller", "Weidmüller VPU PV II (T2)"), ("generic", "Obecná položka")), H = "Ucpv podle Voc,max stringu" },
         } },
     };
 

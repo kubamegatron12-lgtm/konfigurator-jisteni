@@ -276,7 +276,7 @@ public sealed class PropertiesDialog : Window
             }
             if (kind == "dc")
             {
-                if (k == "U") d.SelBr = "";
+                if (k is "U" or "dcProt") d.SelBr = "";
                 if (k is "mat" or "ins") d.SelCab = "";
                 if (k == "dcType" && DCT.TryGetValue(d.DcType, out var t))
                 {

@@ -13,7 +13,7 @@ Od verze 2.0 je aplikace napsaná v C# nad WPF a .NET 10 (LTS). Neobsahuje Elect
 | `Konfigurator-jisteni-<verze>-setup.exe` | instalátor pro aktuálního uživatele (bez práv správce), zástupce v nabídce Start, volitelně na ploše, asociace souborů `.kjz` a `.kjp`, odinstalace v Nastavení → Aplikace |
 | `Konfigurator-jisteni-<verze>-portable.exe` | přenosná verze v jednom souboru; data ukládá do složky `Konfigurator-data` vedle sebe (při prvním spuštění převezme data z instalované verze) |
 
-Výpočty, texty kontrol, kusovník i výkres jsou převedené z verze 1.6.0 beze změny. Automatické testy to ověřují porovnáním s referenčními výstupy původní aplikace (viz Testy).
+Výpočty, texty kontrol, kusovník i výkres jsou převedené z verze 1.6.0 beze změny (položky Weidmüller přidané ve verzi 2.1 se při porovnání vypínají). Automatické testy to ověřují porovnáním s referenčními výstupy původní aplikace (viz Testy).
 
 ## Funkce
 
@@ -23,7 +23,8 @@ Výpočty, texty kontrol, kusovník i výkres jsou převedené z verze 1.6.0 bez
 - **Spotřebiče AC, DC a FV elektrárna** (string, gPV, H1Z2Z2-K, přepěťová ochrana, odpojovač, střídač, AC vývod).
 - **Výkres**: vícepólové schéma ve výkresovém listu s rámem a razítkem, rastr 5 mm, barvy vodičů podle ČSN EN 60445, značky převzaté 1:1 z výkresů DWG uživatele.
 - **Zakázka** (`.kjz`) s více projekty, import a export projektu (`.kjp`), kusovník projektu i zakázky (tisk, PDF, CSV).
-- **Katalogy** OEZ, Eaton, Schrack, Siemens; aktualizace katalogu OEZ Minia z oficiálních PDF a cen Schrack z e-shopu výrobce; import ceníku CSV; vlastní ceny.
+- **Weidmüller** (od verze 2.1): řadové svorky A2C (PUSH IN) do kusovníku podle vodičů a průřezu kabelu – průchozí, modré pro N, PE, koncové desky a držáky; napájecí zdroje PRO ECO II 24 V DC podle součtu proudů DC přípojnice + 25 %; přepěťové ochrany VPU PV II 3 pro FV podle Voc,max; elektronické jističe maxGUARD (AMG ELM) pro obvody 24 V DC s napájecím modulem AMG FIM-0. Objednací čísla jsou z e-shopu a datových listů Weidmüller (12/2026), ceny zatím chybí (lze zadat nebo importovat). Použití Weidmüller se volí ve vlastnostech projektu (Příslušenství rozvaděče) a u DC spotřebiče (Jištění vedení).
+- **Katalogy** OEZ, Eaton, Schrack, Siemens, Weidmüller; aktualizace katalogu OEZ Minia z oficiálních PDF a cen Schrack z e-shopu výrobce; import ceníku CSV; vlastní ceny.
 
 ### Ovládání
 
@@ -78,6 +79,7 @@ dotnet test tests/Kj.Tests
 |---|---|
 | `EngineTests` | 17 jednotkových testů jádra proti tabulkám norem (Iz a korekce, úbytek, Zs·Ia v TN/IT/TT, gG, FV string) |
 | `ParityTests` | výsledky návrhu shodné s verzí 1.6.0: 5 soustav × 4 napájení × 2 kategorie × 3 druhy jištění se všemi spotřebiči (120 kombinací, 2 820 spotřebičů – vyhovění, Ib, jištění, chránič, kabel, ΔU, všechny texty kontrol, kusovník, ceny, poloha, souhrn) |
+| `WeidmullerTests` | objednací čísla Weidmüller, výběr svorek (1f, 3f, TN-C/PEN, velké průřezy, DC), zdroje 24 V, přepěťové ochrany FV, elektronické jističe maxGUARD, vypnutí voleb |
 | `DrawingTests` | výkres shodný s verzí 1.6.0 (texty a jejich poloha, rozměr listu; 80 kombinací), pravidla soustav ve výkresu, TT s velkým RA, migrace projektu v1.5, uložení a otevření zakázky, import ceníku CSV, parser katalogu OEZ |
 
 Autotest rozhraní na Windows: `Konfigurator.exe --selftest <složka>` projde hlavní funkce (vložení všech spotřebičů, výkres AC/DC, panely, dialogy vlastností, správa výrobků, téma, zpět/znovu, uložení a otevření, kusovník a tisková sestava), uloží snímky oken a protokol `report.txt`. Používá dočasné úložiště a data uživatele nemění. Workflow `windows.yml` ho spouští při každém odeslání změn.

@@ -182,6 +182,8 @@ public sealed class DcCompute
     public Dev? Br;
     public double? BaseIn;
     public bool UpB, Manual, Ok;
+    /// <summary>Elektronický jistič Weidmüller maxGUARD místo DC jističe.</summary>
+    public bool Elm;
     public CondInput Base = new();
     public CondResult C = new();
     public CondRow? Cs;

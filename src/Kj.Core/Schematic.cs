@@ -191,6 +191,16 @@ public sealed class Schematic
             case "mcb": case "rcd": case "rcbo": case "fuse": case "fsd": case "sw":
                 if (px.Count == 0) return (null, null);
                 return BlockStage(StageCode(st, px.Count)!, px, y, h);
+            case "elm":
+                {
+                    // elektronický jistič: obdélník s kvalifikátorem I> (vlastní kresba podle IEC 60617), vodiče procházejí
+                    if (px.Count == 0) return (null, null);
+                    double yb = y + 12, hb = h - 24, l = px.Min(p => p.x) - 12, r = px.Max(p => p.x) + 12;
+                    foreach (var (x, n) in px) { g.Wire(x, y, yb, n); g.Wire(x, yb + hb, y + h, n); }
+                    g.Rect(l, yb, r - l, hb, "pen", "paper");
+                    g.T((l + r) / 2, yb + hb / 2 + 4, "I>", 11, "middle", "mono", true);
+                    return (l, r);
+                }
             case "term":
                 {
                     var sv = Symbols.Get("SVVR30"); double y0 = y + 14, y1 = y0 - sv.Yb * K;
@@ -396,7 +406,8 @@ public sealed class Schematic
         else if (it.Kind == "dc" && ev?.Dc != null)
         {
             var R = ev.Dc; var t = Defs.DCT.GetValueOrDefault(it.DcType) ?? Defs.DCT["dcGeneric"]; var st = new List<Stage>();
-            if (R.Br != null) st.Add(new Stage { T = "mcb", Bmk = $"-F{it.Num}", Poles = R.Br.P == "2" ? new() { "L+", "L−" } : new() { "L+" }, Lines = { R.Br.Code, $"{R.Br.M} {R.Br.Ser}", $"{R.Br.Ch}{J(R.Br.In)} · {R.Br.P}P · DC {J(R.Br.Dc)} V" }, Hl = R.Manual });
+            if (R.Br != null && R.Elm) st.Add(new Stage { T = "elm", Bmk = $"-F{it.Num}", Poles = new() { "L+" }, Lines = { R.Br.Code, $"{R.Br.M} {R.Br.Ser}", $"{J(R.Br.In)} A · 24 V DC" }, Hl = R.Manual });
+            else if (R.Br != null) st.Add(new Stage { T = "mcb", Bmk = $"-F{it.Num}", Poles = R.Br.P == "2" ? new() { "L+", "L−" } : new() { "L+" }, Lines = { R.Br.Code, $"{R.Br.M} {R.Br.Ser}", $"{R.Br.Ch}{J(R.Br.In)} · {R.Br.P}P · DC {J(R.Br.Dc)} V" }, Hl = R.Manual });
             st.Add(new Stage { T = "term", Bmk = "-X2", Lines = { "svorky DC rozvodu" } });
             if (R.Cs != null) st.Add(new Stage { T = "cable", Bmk = $"-W{it.Num}", Codes = new() { ["L+"] = "RD", ["L−"] = "BK" }, Lines = { R.CabName, $"{F(it.Length, 0)} m · ΔU {F(R.Cs.Du)} %", $"Iz,kor {F(R.Cs.Izk, 1)} A" }, Hl = R.Cs.Manual });
             st.Add(new Stage { T = "load", Sym = t.Sym == "dcm" ? "motor" : t.Sym, Motor = t.Sym == "dcm", Dc = true, MinW = 84, Bmk = Calc.BmkOf(it), Lines = { it.Name, $"I {F(ev.Ib, 1)} A · {J(it.U)} V DC", $"P {F(ev.Ib * it.U, 0)} W" } });
