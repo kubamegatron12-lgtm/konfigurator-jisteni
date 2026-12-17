@@ -8,7 +8,9 @@ public sealed class Calc
 {
     public readonly Db DB;
     public readonly Project PRJ;
-    public Calc(Db db, Project prj) { DB = db; PRJ = prj; }
+    /// <summary>Úplná databáze portálu (doplňkové artikly se dohledávají vždy v ní).</summary>
+    public readonly Db FullDb;
+    public Calc(Db db, Project prj) { FullDb = db.Full ?? db; PRJ = prj; DB = prj.PartSource == "local" ? FullDb.LocalView() : FullDb; }
 
     static readonly Dictionary<string, int> TR = new() { ["AC"] = 0, ["A"] = 1, ["F"] = 2, ["B"] = 3 };
     static int Tr(string t) => TR.TryGetValue(t ?? "", out var v) ? v : 0;
@@ -325,6 +327,65 @@ public sealed class Calc
         R.Pr = R.Br != null ? (R.Elm ? DB.PlainPrice(R.Br) : DB.McbPrice(R.Br)) : null;
         R.CabName = R.Cs != null ? $"{(s.Mat == "Cu" ? (s.Ins == "PVC" ? "CYKY-O" : "1-CXKH-R-O") : "AYKY-O")} 2×{Sz(R.Cs.S)}" : "—";
         return R;
+    }
+
+    /* ================= vložení artiklu z datového portálu ke spotřebiči ================= */
+    /// <summary>Přiřadí artikl spotřebiči jako ruční volbu. Vrací null, nebo důvod, proč to nejde.</summary>
+    public string? AssignPart(Item it, PortalEntry e)
+    {
+        var d = e.D;
+        if (it.Kind == "ac" || it.Kind == "pv")
+        {
+            if (it.Kind == "pv" && e.List != "cab") return "U FV elektrárny lze ručně zvolit jen stringový kabel; jistič a chránič AC vývodu se navrhují automaticky.";
+            var s = it.Kind == "ac" ? AcS(it) : null;
+            switch (e.List)
+            {
+                case "mcb":
+                    if (d.Dc != null) return "DC jistič nelze použít v AC obvodu.";
+                    var n = NetFor(it.Network, PRJ.Earth);
+                    if (d.P != n.P) return $"Obvod potřebuje jistič {n.P}P, artikl je {d.P}P.";
+                    if (!LOAD[it.LoadType].Chars.Contains(d.Ch)) return $"Pro druh spotřebiče jsou přípustné charakteristiky {string.Join(", ", LOAD[it.LoadType].Chars)}.";
+                    it.Prot = "mcb"; it.TripChar = d.Ch; it.SelBr = d.Code; it.SelRcd = it.SelRcd == "" ? "" : it.SelRcd; return null;
+                case "fuse":
+                    it.Prot = d.Sys == "C" ? "fuseC" : "fuseD"; it.SelBr = d.Code; return null;
+                case "rcd":
+                    if (RcdCands(AcS(it)).All(x => x.Code != d.Code))
+                    {
+                        if (d.Kind == "RCBO") it.Prot = "mcb";
+                        if (RcdCands(AcS(it)).All(x => x.Code != d.Code)) return "Chránič neodpovídá počtu pólů nebo druhu obvodu.";
+                    }
+                    it.SelRcd = d.Code; return null;
+                case "cab":
+                    if (it.Kind == "pv")
+                    {
+                        if (d.Fam != "PV") return "Pro string FV je třeba solární kabel H1Z2Z2-K.";
+                        it.SelCab = Inv(d.S); return null;
+                    }
+                    if (!FAM.ContainsKey(d.Fam)) return "Tento kabel nelze použít pro AC obvod.";
+                    var fmt = NetFor(it.Network, PRJ.Earth).Fmt;
+                    if (d.Fmt != fmt) return $"Obvod potřebuje kabel {fmt}, artikl je {d.Fmt}.";
+                    it.CableFamily = d.Fam; it.SelCab = Inv(d.S); return null;
+            }
+            return "Tento druh artiklu se spotřebiči nepřiřazuje – vložte jej do projektu jako doplňkový artikl.";
+        }
+        if (it.Kind == "dc")
+        {
+            switch (e.List)
+            {
+                case "mcb":
+                    if (d.Dc == null) return "Pro DC obvod je třeba DC jistič.";
+                    it.DcProt = "mcb"; it.TripChar = d.Ch is "B" or "C" ? d.Ch : it.TripChar; it.SelBr = d.Code; return null;
+                case "elm":
+                    if (d.Kind != "ELM") return "Napájecí modul se přidává automaticky ke DC přípojnici.";
+                    if (it.U < 18 || it.U > 30) return "Elektronický jistič maxGUARD je pro 24 V DC.";
+                    it.DcProt = "elm"; it.SelBr = d.Code; return null;
+                case "cab":
+                    if (d.Fam is not ("CYKY" or "CXKH") || !d.Fmt.StartsWith("2")) return "Pro DC obvod je třeba dvoužilový kabel CYKY nebo 1-CXKH-R.";
+                    it.Mat = "Cu"; it.Ins = d.Fam == "CYKY" ? "PVC" : "XLPE"; it.SelCab = Inv(d.S); return null;
+            }
+            return "Tento druh artiklu se DC spotřebiči nepřiřazuje – vložte jej do projektu jako doplňkový artikl.";
+        }
+        return "Artikl nelze přiřadit.";
     }
 
     /* ================= vyhodnocení spotřebičů ================= */
@@ -824,6 +885,13 @@ public sealed class Calc
                 var fim = DB.Elm.FirstOrDefault(x => x.Kind == "FIM");
                 if (fim != null) lines.Add(Bl($"-F0.{k + 1}", "Napájecí modul systému maxGUARD 24 V DC (skladbu systému ověřte v katalogu)", fim.M, fim.Code, fim.Ord, 1, "ks", DB.PlainPrice(fim), fim.Ver));
             }
+        }
+        // doplňkové artikly vložené z datového portálu
+        foreach (var x in PRJ.Extra)
+        {
+            var e = Portal.Find(FullDb, x.Key);
+            if (e == null) { lines.Add(Bl(x.Bmk, $"Artikl {x.Key} (v datech portálu nenalezen)", "—", x.Key, "", x.Qty, "ks", Pr.None, "obecné")); continue; }
+            lines.Add(Bl(x.Bmk, Portal.Describe(e) + (x.Note != "" ? $" – {x.Note}" : ""), e.Mfr == "Kabely (obecné)" ? "—" : e.Mfr, e.Code, e.D.Ord, x.Qty, e.List == "cab" ? "m" : "ks", Portal.Price(FullDb, e), e.D.Ver));
         }
         // koncové desky (jedna na velikost svorky) a koncové držáky (dva na svorkovnici)
         if (PRJ.Terminals == "weidmuller")

@@ -33,7 +33,7 @@ public sealed class FamDef { public string Label = "", Ins = "PVC"; public bool 
 
 public static class Defs
 {
-    public const string APP_VER = "2.1.0";
+    public const string APP_VER = "2.2.0";
     public const string APP_NAME = "Konfigurátor jištění a kabeláže";
 
     public static readonly Dictionary<string, NetDef> NET = new()
@@ -254,9 +254,13 @@ public sealed class Project
     [JsonPropertyName("psu")] public string Psu { get; set; } = "weidmuller";
     /// <summary>Přepěťová ochrana DC u FV: weidmuller (VPU PV II) / generic.</summary>
     [JsonPropertyName("spd")] public string Spd { get; set; } = "weidmuller";
+    /// <summary>Zdroj artiklů pro návrh: portal (všechna data výrobců) / local (jen artikly ze správy artiklů).</summary>
+    [JsonPropertyName("partSource")] public string PartSource { get; set; } = "portal";
+    /// <summary>Doplňkové artikly vložené z datového portálu (položky kusovníku).</summary>
+    [JsonPropertyName("extra")] public List<ExtraPart> Extra { get; set; } = new();
     [JsonPropertyName("seq")] public int Seq { get; set; }
     [JsonPropertyName("items")] public List<Item> Items { get; set; } = new();
-    public Project CloneShallowSettings() { var p = (Project)MemberwiseClone(); p.Items = new(); return p; }
+    public Project CloneShallowSettings() { var p = (Project)MemberwiseClone(); p.Items = new(); p.Extra = new(); return p; }
 }
 
 public sealed class Workspace
@@ -304,6 +308,10 @@ public sealed class Store
     [JsonPropertyName("prj")] public JsonNode? Prj { get; set; }
     [JsonPropertyName("ws")] public JsonNode? Ws { get; set; }
     [JsonPropertyName("recent")] public List<string> Recent { get; set; } = new();
+    /// <summary>Správa artiklů: artikly importované z datového portálu.</summary>
+    [JsonPropertyName("parts")] public List<LocalPart> Parts { get; set; } = new();
+    /// <summary>Seznam stahování datového portálu (klíče artiklů).</summary>
+    [JsonPropertyName("downloads")] public List<string> Downloads { get; set; } = new();
 }
 
 public static class Ids

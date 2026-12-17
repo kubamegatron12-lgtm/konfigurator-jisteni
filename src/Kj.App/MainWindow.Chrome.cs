@@ -103,7 +103,10 @@ public partial class MainWindow
         MainMenu.Items.Add(ins);
 
         var data = new MenuItem { Header = "_Data" };
-        data.Items.Add(Mi("Správa výrobků a cen", G_DB, () => ShowTab("db")));
+        data.Items.Add(Mi("Datový portál", G_DB, () => ShowTab("portal"), "Ctrl+Shift+D"));
+        data.Items.Add(Mi("Správa artiklů", "\uE8F1", () => ShowTab("parts")));
+        data.Items.Add(Mi("Doplňkové artikly projektu", "\uE8FD", () => OpenBottom("extra")));
+        data.Items.Add(new Separator());
         data.Items.Add(Mi("Aktualizace katalogů a ceníky", G_UPD, () => ShowTab("upd")));
         data.Items.Add(Mi("Import ceníku CSV…", G_IMPORT, () => { ShowTab("upd"); ImportCsv(); }));
         MainMenu.Items.Add(data);
@@ -161,6 +164,8 @@ public partial class MainWindow
         t.Children.Add(Tb(G_FIT, null, "Celá stránka (Ctrl+0)", ZoomFit));
         t.Children.Add(Tb(G_ZIN, null, "Zvětšit (Ctrl++)", () => ZoomBy(1.25)));
         t.Children.Add(Sep());
+        t.Children.Add(Tb(G_DB, "Portál", "Datový portál – artikly výrobců (Ctrl+Shift+D)", () => ShowTab("portal")));
+        t.Children.Add(Sep());
         t.Children.Add(Toggle(tbMsgs, G_WARN, "Zprávy", "Správa zpráv – chyby a upozornění kontrol", () => OpenBottom("msg"), msgBadge));
         t.Children.Add(Toggle(tbList, G_LIST, "Seznam", "Tabulka spotřebičů", () => OpenBottom("list")));
         t.Children.Add(Toggle(tbBom, G_TABLE, "Kusovník", "Kusovník projektu", () => OpenBottom("bom")));
@@ -186,16 +191,16 @@ public partial class MainWindow
     }
 
     /* ================= záložky dokumentů ================= */
-    readonly TabItem tabAc = new(), tabDc = new(), tabDb = new(), tabUpd = new();
+    readonly TabItem tabAc = new(), tabDc = new(), tabPortal = new(), tabParts = new(), tabUpd = new();
     void BuildDocTabs()
     {
-        foreach (var t in new[] { tabAc, tabDc, tabDb, tabUpd }) DocTabs.Items.Add(t);
+        foreach (var t in new[] { tabAc, tabDc, tabPortal, tabParts, tabUpd }) DocTabs.Items.Add(t);
         DocTabs.SizeChanged += (_, e) => { if ((e.PreviousSize.Width > 560) != (e.NewSize.Width > 560)) RenderDocTabs(); };
-        tabDb.Content = BuildDbView(); tabUpd.Content = BuildUpdView();
+        tabPortal.Content = BuildPortalView(); tabParts.Content = BuildPartsView(); tabUpd.Content = BuildUpdView();
         DocTabs.SelectionChanged += (_, e) =>
         {
             if (e.Source != DocTabs || syncing) return;
-            var t = DocTabs.SelectedItem == tabDc ? "DC" : DocTabs.SelectedItem == tabDb ? "db" : DocTabs.SelectedItem == tabUpd ? "upd" : "AC";
+            var t = DocTabs.SelectedItem == tabDc ? "DC" : DocTabs.SelectedItem == tabPortal ? "portal" : DocTabs.SelectedItem == tabParts ? "parts" : DocTabs.SelectedItem == tabUpd ? "upd" : "AC";
             if (t != TAB) ShowTab(t);
         };
     }
@@ -220,11 +225,13 @@ public partial class MainWindow
             bool wide = DocTabs.ActualWidth == 0 || DocTabs.ActualWidth > 560;
             tabAc.Header = TabHeader(G_PAGE, wide ? $"=AC{pc}/1  Hlavní rozvod AC" : $"=AC{pc}/1", null);
             tabDc.Header = TabHeader(G_PAGE, wide ? $"=DC{pc}/2  Rozvod DC" : $"=DC{pc}/2", null);
-            tabDb.Header = TabHeader(G_DB, "Správa výrobků", () => ShowTab("AC"));
+            tabPortal.Header = TabHeader(G_DB, "Datový portál", () => ShowTab("AC"));
+            tabParts.Header = TabHeader("\uE8F1", "Správa artiklů", () => ShowTab("AC"));
             tabUpd.Header = TabHeader(G_UPD, "Aktualizace a ceníky", () => ShowTab("AC"));
-            tabDb.Visibility = TAB == "db" ? Visibility.Visible : Visibility.Collapsed;
+            tabPortal.Visibility = TAB == "portal" ? Visibility.Visible : Visibility.Collapsed;
+            tabParts.Visibility = TAB == "parts" ? Visibility.Visible : Visibility.Collapsed;
             tabUpd.Visibility = TAB == "upd" ? Visibility.Visible : Visibility.Collapsed;
-            var want = TAB switch { "DC" => tabDc, "db" => tabDb, "upd" => tabUpd, _ => tabAc };
+            var want = TAB switch { "DC" => tabDc, "portal" => tabPortal, "parts" => tabParts, "upd" => tabUpd, _ => tabAc };
             if (TAB is "AC" or "DC") { (TAB == "AC" ? tabDc : tabAc).Content = null; want.Content = editor; }
             if (DocTabs.SelectedItem != want) DocTabs.SelectedItem = want;
         }
@@ -232,11 +239,13 @@ public partial class MainWindow
     }
     void ShowTab(string t)
     {
-        if (t is not ("AC" or "DC" or "db" or "upd")) return;
+        if (t == "db") t = "portal";
+        if (t is not ("AC" or "DC" or "portal" or "parts" or "upd")) return;
         bool pageChanged = t != TAB && (t is "AC" or "DC"); TAB = t;
         if (pageChanged) zoom = 0;
         RenderDocTabs();
-        if (t == "db") RenderDb();
+        if (t == "portal") RenderPortal();
+        if (t == "parts") RenderParts();
         if (t == "upd") RenderUpd();
         if (t is "AC" or "DC") DrawPage();
         RenderTree();

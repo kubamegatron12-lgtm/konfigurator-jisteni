@@ -233,9 +233,29 @@ public sealed class Db
         };
         db.Mfrs = db.Mcb.Where(x => x.Dc == null).Select(x => x.M).Distinct().ToList();
         db.RcdMfrs = db.Rcd.Select(x => x.M).Distinct().ToList();
+        db.LocalKeys = new HashSet<string>(store.Parts.Select(p => p.Key));
         return db;
         static Dev WithUser(Dev c, PriceSrc u) { var d = c.Clone(); d.Price = u; d.User = true; return d; }
     }
+
+    /// <summary>Klíče artiklů ve správě artiklů uživatele.</summary>
+    public HashSet<string> LocalKeys = new();
+    Db? local;
+    /// <summary>Databáze omezená na artikly ze správy artiklů (volba projektu „jen správa artiklů“).</summary>
+    public Db LocalView()
+    {
+        if (local != null) return local;
+        bool In(string list, Dev d) => LocalKeys.Contains(Portal.Key(list, d));
+        local = (Db)MemberwiseClone();
+        local.Mcb = Mcb.Where(d => In("mcb", d)).ToList(); local.Rcd = Rcd.Where(d => In("rcd", d)).ToList(); local.Fuse = Fuse.Where(d => In("fuse", d)).ToList();
+        local.FuseHolder = FuseHolder.Where(d => In("holder", d)).ToList(); local.Cables = Cables.Where(d => In("cab", d)).ToList();
+        local.Terminal = Terminal.Where(d => In("terminal", d)).ToList(); local.Psu = Psu.Where(d => In("psu", d)).ToList(); local.Spd = Spd.Where(d => In("spd", d)).ToList(); local.Elm = Elm.Where(d => In("elm", d)).ToList();
+        local.Mfrs = local.Mcb.Where(x => x.Dc == null).Select(x => x.M).Distinct().ToList(); local.RcdMfrs = local.Rcd.Select(x => x.M).Distinct().ToList();
+        local.local = local; local.Full = this;
+        return local;
+    }
+    /// <summary>Úplná databáze (u místního pohledu odkaz na celek).</summary>
+    public Db? Full;
 
     public int DeviceCount => Mcb.Count + Rcd.Count + Fuse.Count + FuseHolder.Count + Terminal.Count + Psu.Count + Spd.Count + Elm.Count;
     public string Info()

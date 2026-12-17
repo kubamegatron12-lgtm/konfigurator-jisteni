@@ -32,6 +32,7 @@ public sealed class Session
     {
         try { if (File.Exists(StorePath)) Store = Json.Read<Store>(File.ReadAllText(StorePath, Encoding.UTF8)) ?? new Store(); }
         catch { Store = new Store(); }
+        Store.Parts ??= new(); Store.Downloads ??= new(); Store.Parts.RemoveAll(x => x == null || string.IsNullOrEmpty(x.Key));
         Store.Prices ??= new(); Store.Log ??= new(); Store.Ui ??= new(); Store.Ui.Open ??= new(); Store.Recent ??= new();
         if (Store.Theme != "dark" && Store.Theme != "light") Store.Theme = "dark";
         if (!(Store.EurRate > 0)) Store.EurRate = 24.3;
@@ -51,6 +52,36 @@ public sealed class Session
         catch { /* uložení nastavení nesmí shodit aplikaci */ }
     }
     public void BuildDb() { DB = Db.Build(Store); }
+    /// <summary>Data portálu bez cen zadaných uživatelem (import a synchronizace správy artiklů).</summary>
+    public Db RawDb() { var st = new Store { Oez = Store.Oez, EurRate = Store.EurRate }; return Db.Build(st); }
+
+    /* ================= datový portál a správa artiklů ================= */
+    public (int added, int updated, int skipped) ImportParts(IEnumerable<PortalEntry> entries, ImportMode mode, bool withAccessories)
+    {
+        var list = entries.ToList();
+        if (withAccessories) list.AddRange(list.SelectMany(e => Portal.Accessories(DB, e)).ToList());
+        var r = Portal.Import(Store, RawDb(), list, mode); BuildDb(); return r;
+    }
+    public List<(LocalPart Local, PortalEntry? Current, List<string> Diffs)> SyncDiffs() => Portal.SyncDiffs(Store, RawDb());
+    public int SyncParts(IEnumerable<string> keys)
+    {
+        var raw = RawDb(); int n = 0; var now = DateTime.Now.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        foreach (var k in keys)
+        {
+            var p = Store.Parts.FirstOrDefault(x => x.Key == k); var e = Portal.Find(raw, k);
+            if (p != null && e != null) { p.Data = e.D.Clone(); p.Data.User = false; p.Updated = now; n++; }
+        }
+        BuildDb(); return n;
+    }
+    public void RemoveParts(IEnumerable<string> keys) { var set = keys.ToHashSet(); Store.Parts.RemoveAll(p => set.Contains(p.Key)); BuildDb(); }
+    /// <summary>Vloží artikl do projektu jako doplňkovou položku kusovníku.</summary>
+    public ExtraPart AddExtra(PortalEntry e, double qty, string? bmk = null, string note = "")
+    {
+        var pre = Portal.BmkPrefix(e);
+        int n = 1; while (PRJ.Extra.Any(x => x.Bmk == $"{pre}0.{n}")) n++;
+        var x = new ExtraPart { Id = Ids.NewIid(), Key = e.Key, Bmk = string.IsNullOrWhiteSpace(bmk) ? $"{pre}0.{n}" : bmk!.Trim(), Qty = qty > 0 ? qty : 1, Note = note };
+        PRJ.Extra.Add(x); Dirty = true; return x;
+    }
     public void SyncWs() { Store.Ws = Json.Node(WS); Store.Prj = null; }
 
     /* ================= projekty ================= */
@@ -85,6 +116,9 @@ public sealed class Session
         if (p.Terminals != "none") p.Terminals = "weidmuller";
         if (p.Psu != "generic") p.Psu = "weidmuller";
         if (p.Spd != "generic") p.Spd = "weidmuller";
+        if (p.PartSource != "local") p.PartSource = "portal";
+        p.Extra = (p.Extra ?? new()).Where(x => x != null && !string.IsNullOrEmpty(x.Key)).ToList();
+        foreach (var x in p.Extra) { if (string.IsNullOrEmpty(x.Id)) x.Id = Ids.NewIid(); x.Bmk ??= ""; x.Note ??= ""; if (!(x.Qty > 0)) x.Qty = 1; }
         p.Manufacturer ??= "OEZ";
         p.Name = string.IsNullOrEmpty(p.Name) ? def.Name : (p.Name.Length > 80 ? p.Name[..80] : p.Name);
         p.Items = new();
@@ -162,7 +196,7 @@ public sealed class Session
 
     static Project KeepSettings(Project src, string name, string code) => new()
     {
-        Category = src.Category, Supply = src.Supply, Earth = src.Earth, Ra = src.Ra, Ik = src.Ik, Zs0 = src.Zs0, Beta = src.Beta, MfrMode = src.MfrMode, Manufacturer = src.Manufacturer, Prot = src.Prot, Terminals = src.Terminals, Psu = src.Psu, Spd = src.Spd, Name = name, Code = code,
+        Category = src.Category, Supply = src.Supply, Earth = src.Earth, Ra = src.Ra, Ik = src.Ik, Zs0 = src.Zs0, Beta = src.Beta, MfrMode = src.MfrMode, Manufacturer = src.Manufacturer, Prot = src.Prot, Terminals = src.Terminals, Psu = src.Psu, Spd = src.Spd, PartSource = src.PartSource, Name = name, Code = code,
     };
     public void NewProject()
     {

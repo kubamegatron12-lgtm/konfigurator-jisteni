@@ -102,7 +102,24 @@ public partial class MainWindow
                 dlg.Close();
             });
         }
-        await Step("správa výrobků", async () => { ShowTab("db"); await Idle(); Snap(this, dir, $"{n++:00}-sprava-vyrobku"); });
+        await Step("datový portál: výrobci", async () => { ShowTab("portal"); portalView = "mfr"; RenderPortal(); await Idle(); Snap(this, dir, $"{n++:00}-portal-vyrobci"); });
+        await Step("datový portál: artikly, detail a seznam stahování", async () =>
+        {
+            portalView = "list"; portalQ.Text = "A2C 2.5"; await Idle();
+            var rows = (portalGrid.ItemsSource as IEnumerable<PortalRow>)?.ToList() ?? new();
+            Check("vyhledání v portálu", rows.Count > 0, $"{rows.Count} artiklů pro „A2C 2.5“");
+            if (rows.Count > 0) { portalGrid.SelectedItem = rows[0]; await Idle(); }
+            Snap(this, dir, $"{n++:00}-portal-artikly");
+            if (portalSel != null) { AddToDownloads(new() { portalSel }); var (a, u, sk) = S.ImportParts(new[] { portalSel }, ImportMode.Both, true); Check("import do správy artiklů", a >= 1, $"přidáno {a}, aktualizováno {u}"); }
+            portalView = "dl"; RenderPortal(); await Idle(); Snap(this, dir, $"{n++:00}-portal-stahovani");
+            var mcb = Portal.All(S.DB).First(e => e.List == "mcb" && e.D.Dc == null && e.D.P == "1" && e.D.Ch == "B" && e.D.In == 16);
+            var it = S.PRJ.Items.FirstOrDefault(x => x.Kind == "ac" && NetOf(x.Network).Ph == 1 && LOAD[x.LoadType].Chars.Contains("B"));
+            if (it != null) { AssignPartTo(it.Id, mcb.Key); await Idle(); Check("přiřazení artiklu spotřebiči", it.SelBr == mcb.Code, $"{Calc.BmkOf(it)} ← {mcb.Code}"); }
+            int ex = S.PRJ.Extra.Count; PushUndo(); S.AddExtra(mcb, 2); Update(); await Idle();
+            Check("doplňkový artikl v kusovníku", S.PRJ.Extra.Count == ex + 1 && S.BomPrj().Rows.Any(r => r.Code == mcb.Code), mcb.Code);
+            UI.Bottom = true; UI.Btab = "extra"; ApplyLayout(); RenderBottom(); ShowTab("AC"); await Idle(); Snap(this, dir, $"{n++:00}-doplnkove-artikly");
+        });
+        await Step("správa artiklů", async () => { ShowTab("parts"); await Idle(); Snap(this, dir, $"{n++:00}-sprava-artiklu"); });
         await Step("aktualizace a ceníky", async () => { ShowTab("upd"); await Idle(); Snap(this, dir, $"{n++:00}-aktualizace"); ShowTab("AC"); });
         await Step("světlé prostředí", async () => { SetTheme(false); await Idle(); UI.Bottom = false; ApplyLayout(); Snap(this, dir, $"{n++:00}-svetle"); SetTheme(true); });
         await Step("zpět a znovu", async () =>

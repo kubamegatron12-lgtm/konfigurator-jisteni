@@ -20,6 +20,7 @@ public sealed class SheetView : FrameworkElement
     public event Action<string, double, double>? Moving;         // přesun (id, x, y v jednotkách)
     public event Action<string>? Moved;                          // konec přesunu
     public event Action<string, double, double>? DroppedNew;     // vložení z palety (data, x, y)
+    public event Action<string, string?>? DroppedPart;            // artikl z datového portálu (klíč, spotřebič pod kurzorem)
     public event Action<double, double>? Pointer;                // poloha kurzoru v jednotkách
     public event Action? ZoomChanged;
 
@@ -127,13 +128,15 @@ public sealed class SheetView : FrameworkElement
 
     // ----- vkládání tažením z palety -----
     public const string DragFormat = "KjComponent";
+    public const string PartFormat = "KjPart";
     protected override void OnDragOver(DragEventArgs e)
     {
-        e.Effects = e.Data.GetDataPresent(DragFormat) ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true;
+        e.Effects = e.Data.GetDataPresent(DragFormat) || e.Data.GetDataPresent(PartFormat) ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true;
         var u = ToUnits(e.GetPosition(this)); Pointer?.Invoke(u.X, u.Y);
     }
     protected override void OnDrop(DragEventArgs e)
     {
         if (e.Data.GetData(DragFormat) is string key) { var u = ToUnits(e.GetPosition(this)); DroppedNew?.Invoke(key, u.X, u.Y); e.Handled = true; }
+        else if (e.Data.GetData(PartFormat) is string pk) { var u = ToUnits(e.GetPosition(this)); DroppedPart?.Invoke(pk, HitAt(u)?.Id); e.Handled = true; }
     }
 }

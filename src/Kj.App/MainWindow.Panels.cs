@@ -119,7 +119,8 @@ public partial class MainWindow
                 }
             }
             var kd = Node("Kmenová data", null, "", "KjAccentText", "kd", IsOpen("kd"), "kd");
-            kd.Items.Add(Node("Správa výrobků", null, "", "KjBad", null, false, "tab:db", TAB == "db"));
+            kd.Items.Add(Node("Datový portál", null, "\uE8F1", "KjBad", null, false, "tab:portal", TAB == "portal"));
+            kd.Items.Add(Node("Správa artiklů", null, "\uE8F1", "KjBad", null, false, "tab:parts", TAB == "parts", null, $"({S.Store.Parts.Count})"));
             kd.Items.Add(Node("Aktualizace a ceníky", null, "", "KjBad", null, false, "tab:upd", TAB == "upd"));
             Tree.Items.Add(kd);
             NavTitle.Text = $"Navigátor – {S.WS.Name}";
@@ -210,7 +211,7 @@ public partial class MainWindow
     }
 
     /* ================= dolní panel: zprávy, seznam, kusovník … ================= */
-    static readonly (string id, string label)[] BT = { ("msg", "Správa zpráv"), ("list", "Seznam spotřebičů"), ("bom", "Kusovník"), ("norm", "Vodiče dle norem"), ("dcc", "DC složka"), ("cmp", "Srovnání výrobců") };
+    static readonly (string id, string label)[] BT = { ("msg", "Správa zpráv"), ("list", "Seznam spotřebičů"), ("bom", "Kusovník"), ("norm", "Vodiče dle norem"), ("dcc", "DC složka"), ("cmp", "Srovnání výrobců"), ("extra", "Doplňkové artikly") };
     sealed class MsgRow { public string Ic { get; set; } = ""; public Brush? Color { get; set; } public string Who { get; set; } = ""; public string T { get; set; } = ""; public string P { get; set; } = ""; public string Std { get; set; } = ""; public string Id { get; set; } = ""; }
     sealed class ListRow { public string Id { get; set; } = ""; public string Bmk { get; set; } = ""; public string Name { get; set; } = ""; public string Kind { get; set; } = ""; public string Net { get; set; } = ""; public string Phase { get; set; } = ""; public string P { get; set; } = ""; public string Ib { get; set; } = ""; public string Prot { get; set; } = ""; public string Rcd { get; set; } = ""; public string Cab { get; set; } = ""; public string L { get; set; } = ""; public string Du { get; set; } = ""; public string State { get; set; } = ""; public Brush? StateColor { get; set; } public string Price { get; set; } = ""; }
 
@@ -230,6 +231,7 @@ public partial class MainWindow
             sp.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
             if (id == "msg") sp.Children.Add(UiKit.Tag(S.SUM.Err > 0 ? S.SUM.Err.ToString() : S.SUM.Warn.ToString(), S.SUM.Err > 0 ? "bad" : S.SUM.Warn > 0 ? "warn" : "ok"));
             if (id == "list") sp.Children.Add(UiKit.Tag(S.PRJ.Items.Count.ToString(), "none"));
+            if (id == "extra" && S.PRJ.Extra.Count > 0) sp.Children.Add(UiKit.Tag(S.PRJ.Extra.Count.ToString(), "none"));
             var tb = new RadioButton { Content = sp, GroupName = "btabs", IsChecked = UI.Btab == id, Margin = new Thickness(0, 0, 4, 0), Padding = new Thickness(8, 3, 8, 3) };
             tb.SetResourceReference(StyleProperty, typeof(ToggleButton));
             var tid = id; tb.Checked += (_, _) => { if (UI.Btab != tid) { UI.Btab = tid; RenderBottom(); SaveUi(); } };
@@ -306,6 +308,7 @@ public partial class MainWindow
                     break;
                 }
             case "bom": return BomView();
+            case "extra": return ExtraView();
             case "norm":
                 {
                     if (ev?.Norm == null) { dp.Children.Add(UiKit.Empty(ev == null ? "Vyberte spotřebič – zobrazí se normativní typy a průřezy vodičů pro jeho vedení." : "Pro FV systém je stringový kabel H1Z2Z2-K dimenzován podle ČSN EN 50618 – viz vyhodnocení vpravo.")); break; }

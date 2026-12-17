@@ -142,6 +142,7 @@ public partial class MainWindow : Window
             it.X = nx; it.Y = ny; ScheduleDraw();
         };
         sheet.Moved += id => { dragUndo = false; var it = ById(id); DrawPage(); Changed(); if (it != null) Status($"{Calc.BmkOf(it)} přesunut na X {F(it.X / 4, 0)} mm, Y {F(it.Y / 4, 0)} mm"); };
+        sheet.DroppedPart += (key, id) => { if (id != null) AssignPartTo(id, key); else InsertPart(key); };
         sheet.DroppedNew += (key, x, y) => { var p = key.Split(':'); if (p.Length == 2) AddItem(p[0], p[1], (p[0] == "dc") == (TAB == "DC") ? new Point(x, y) : null); };
         sheet.ZoomChanged += () => StZoom.Text = $"Zoom {Math.Round(sheet.Zoom * 100)} %";
         sheetScroll.PreviewMouseWheel += (_, e) =>
@@ -359,6 +360,7 @@ public partial class MainWindow : Window
         var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
         var focus = Keyboard.FocusedElement;
         bool inField = focus is TextBox || focus is ComboBox || focus is ComboBoxItem || focus is PasswordBox;
+        if (ctrl && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) && e.Key == Key.D) { ShowTab("portal"); e.Handled = true; return; }
         if (ctrl && e.Key == Key.S) { SaveWs(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)); e.Handled = true; return; }
         if (ctrl && e.Key == Key.O) { OpenDialog(false); e.Handled = true; return; }
         if (ctrl && e.Key == Key.N) { NewWs(); e.Handled = true; return; }
