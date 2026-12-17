@@ -1,6 +1,6 @@
 # Konfigurátor jištění a kabeláže – souhrnný přehled projektu
 
-Stav k 17. 12. 2026, verze **2.1.0**. Dokument shrnuje vše podstatné o aplikaci, aby šlo v jiném chatu pokračovat ve vývoji bez znalosti předchozí konverzace.
+Stav k 17. 12. 2026, verze **2.2.0**. Dokument shrnuje vše podstatné o aplikaci, aby šlo v jiném chatu pokračovat ve vývoji bez znalosti předchozí konverzace.
 
 ## 1. Co aplikace dělá
 
@@ -29,6 +29,7 @@ Aplikace neobsahuje Chromium, WebView ani HTML. Ikony rozhraní jsou systémové
 | `src/Kj.Core/Results.cs` | výsledky vyhodnocení (zprávy, KPI, ukazatele, navržené přístroje, kusovník) |
 | `src/Kj.Core/Scene.cs`, `Schematic.cs` | výkres jako vektorová scéna (rozměry v j. 0,25 mm, rastr 20 j. = 5 mm), značky ČSN z `Data/symbols.json` |
 | `src/Kj.Core/Session.cs` | zakázka a projekty, soubory `.kjz`/`.kjp`, úložiště `db-user.json`, kusovník zakázky, CSV, import ceníku |
+| `src/Kj.Core/Portal.cs` | datový portál: artikly (klíč seznam|kód), číslo artiklu (zkratka výrobce.typ), popisy, vlastnosti, příslušenství, náhledy, import do správy artiklů, synchronizace, obchodní data CSV, .kja |
 | `src/Kj.Core/Online.cs` | katalog OEZ Minia z PDF (PdfPig), ceny Schrack z e-shopu; přístup jen na weby výrobců |
 | `src/Kj.Core/Data/` | `devices.json` (přístroje a kabely, ceny; skupiny terminal, psu, spd, elm = Weidmüller), `symbols.json` (bloky převedené 1:1 z DWG uživatele) |
 | `src/Kj.App/` | WPF: `MainWindow*` (okno, lišta, navigátor, paleta, panely, správa výrobků, aktualizace, tisk, autotest), `PropertiesDialog`, `Forms` (vlastnosti), `SheetView`, `SceneRenderer`, `Theme`, `UiKit` |
@@ -66,6 +67,7 @@ Ručně na fyzickém počítači s Windows a na monitoru s vysokým DPI aplikace
 | Verze | Hlavní změny |
 |---|---|
 | 1.0–1.6 | webový konfigurátor, Electron pro Windows, APK pro Android; vícepólové schéma, zakázky, soustavy uzemnění, značky z DWG (podrobně v historii gitu) |
+| 2.2 | datový portál (výrobci, vyhledávání, detail artiklu, seznam stahování, obchodní data CSV), správa artiklů (import jen nové / jen aktualizovat / obojí s příslušenstvím, synchronizace, .kja), vložení artiklu do projektu (Project.extra) nebo spotřebiči (ruční volba, i tažením do výkresu), volba projektu partSource = local; stará „Správa výrobků“ nahrazena portálem; specifikace podle podkladu uživatele o datovém portálu, bez značky EPLAN |
 | 2.1 | výrobce Weidmüller: řadové svorky A2C do kusovníku (-X1, -X2), zdroje PRO ECO II 24 V, přepěťové ochrany VPU PV II pro FV, elektronické jističe maxGUARD pro 24 V DC; volby v projektu (terminals, psu, spd) a u DC spotřebiče (dcProt); objednací čísla z e-shopu a datových listů Weidmüller, ceny chybí |
 | 2.0 | nativní aplikace WPF/.NET 10 pro Windows, převod jádra a výkresu do C# beze změny výsledků, dialog vlastností Vlastnost/Hodnota s kategoriemi, Zpět/Znovu pro všechny úpravy, asociace souborů, přenosná verze s daty vedle exe; ukončen Electron a Android |
 

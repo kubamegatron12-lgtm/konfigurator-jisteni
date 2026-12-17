@@ -24,6 +24,9 @@ Výpočty, texty kontrol, kusovník i výkres jsou převedené z verze 1.6.0 bez
 - **Výkres**: vícepólové schéma ve výkresovém listu s rámem a razítkem, rastr 5 mm, barvy vodičů podle ČSN EN 60445, značky převzaté 1:1 z výkresů DWG uživatele.
 - **Zakázka** (`.kjz`) s více projekty, import a export projektu (`.kjp`), kusovník projektu i zakázky (tisk, PDF, CSV).
 - **Weidmüller** (od verze 2.1): řadové svorky A2C (PUSH IN) do kusovníku podle vodičů a průřezu kabelu – průchozí, modré pro N, PE, koncové desky a držáky; napájecí zdroje PRO ECO II 24 V DC podle součtu proudů DC přípojnice + 25 %; přepěťové ochrany VPU PV II 3 pro FV podle Voc,max; elektronické jističe maxGUARD (AMG ELM) pro obvody 24 V DC s napájecím modulem AMG FIM-0. Objednací čísla jsou z e-shopu a datových listů Weidmüller (12/2026), ceny zatím chybí (lze zadat nebo importovat). Použití Weidmüller se volí ve vlastnostech projektu (Příslušenství rozvaděče) a u DC spotřebiče (Jištění vedení).
+- **Datový portál** (od verze 2.2, Data → Datový portál, Ctrl+Shift+D): artikly všech výrobců na jednom místě – dlaždice výrobců, vyhledávání (typové i objednací číslo, popis), filtry (výrobce, skupina produktů, datový list, cena, ověřené kódy, ve správě artiklů), seznam artiklů s nabídkou akcí, detail artiklu (vlastnosti, náhled značky ČSN, dokumenty, příslušenství), **seznam stahování** pro hromadné operace, **obchodní data** (CSV: výrobce, číslo artiklu, typové a objednací číslo, skupina, popis, cena, dokument) a načtení seznamu artiklů z CSV.
+- **Vložení artiklu**: do projektu jako doplňková položka kusovníku (BMK, množství, poznámka; dolní panel Doplňkové artikly), nebo vybranému spotřebiči jako ruční volba jističe, pojistky, chrániče, kabelu či elektronického jističe – s kontrolou, zda artikl do obvodu patří. Řádek artiklu lze také přetáhnout na větev spotřebiče ve výkresu.
+- **Správa artiklů**: vlastní databáze artiklů importovaných z portálu (typ importu *jen nové / jen aktualizovat / obojí*, volitelně s příslušenstvím), **synchronizace** s aktuálními daty portálu (objednací číslo, cena, technická data), poznámky, výměnný soubor `.kja`. Volba projektu „navrhovat jen z artiklů správy artiklů“ omezí automatický návrh na schválené artikly.
 - **Katalogy** OEZ, Eaton, Schrack, Siemens, Weidmüller; aktualizace katalogu OEZ Minia z oficiálních PDF a cen Schrack z e-shopu výrobce; import ceníku CSV; vlastní ceny.
 
 ### Ovládání
@@ -79,10 +82,11 @@ dotnet test tests/Kj.Tests
 |---|---|
 | `EngineTests` | 17 jednotkových testů jádra proti tabulkám norem (Iz a korekce, úbytek, Zs·Ia v TN/IT/TT, gG, FV string) |
 | `ParityTests` | výsledky návrhu shodné s verzí 1.6.0: 5 soustav × 4 napájení × 2 kategorie × 3 druhy jištění se všemi spotřebiči (120 kombinací, 2 820 spotřebičů – vyhovění, Ib, jištění, chránič, kabel, ΔU, všechny texty kontrol, kusovník, ceny, poloha, souhrn) |
+| `PortalTests` | portál (artikly, vyhledávání, číslo artiklu, příslušenství, náhledy), import do správy artiklů ve všech režimech, synchronizace, návrh jen ze správy artiklů, vložení a přiřazení artiklu, obchodní data, .kja, seznam z CSV |
 | `WeidmullerTests` | objednací čísla Weidmüller, výběr svorek (1f, 3f, TN-C/PEN, velké průřezy, DC), zdroje 24 V, přepěťové ochrany FV, elektronické jističe maxGUARD, vypnutí voleb |
 | `DrawingTests` | výkres shodný s verzí 1.6.0 (texty a jejich poloha, rozměr listu; 80 kombinací), pravidla soustav ve výkresu, TT s velkým RA, migrace projektu v1.5, uložení a otevření zakázky, import ceníku CSV, parser katalogu OEZ |
 
-Autotest rozhraní na Windows: `Konfigurator.exe --selftest <složka>` projde hlavní funkce (vložení všech spotřebičů, výkres AC/DC, panely, dialogy vlastností, správa výrobků, téma, zpět/znovu, uložení a otevření, kusovník a tisková sestava), uloží snímky oken a protokol `report.txt`. Používá dočasné úložiště a data uživatele nemění. Workflow `windows.yml` ho spouští při každém odeslání změn.
+Autotest rozhraní na Windows: `Konfigurator.exe --selftest <složka>` projde hlavní funkce (vložení všech spotřebičů, výkres AC/DC, panely, dialogy vlastností, datový portál, správa artiklů, téma, zpět/znovu, uložení a otevření, kusovník a tisková sestava), uloží snímky oken a protokol `report.txt`. Používá dočasné úložiště a data uživatele nemění. Workflow `windows.yml` ho spouští při každém odeslání změn.
 
 ## Zásady a omezení
 

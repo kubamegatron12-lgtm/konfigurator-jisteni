@@ -10,7 +10,7 @@
         <!-- nástrojová lišta -->
         <Border x:Name="ToolBarHost" DockPanel.Dock="Top" BorderThickness="0,0,0,1" Background="{DynamicResource KjChromeBg}" BorderBrush="{DynamicResource KjBorder}">
             <DockPanel LastChildFill="False" Margin="4,3">
-                <StackPanel x:Name="ToolLeft" Orientation="Horizontal" DockPanel.Dock="Left" />
+                <WrapPanel x:Name="ToolLeft" Orientation="Horizontal" DockPanel.Dock="Left" />
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Margin="0,0,4,0">
                     <TextBox x:Name="SearchBox" Width="220" VerticalAlignment="Center" ToolTip="Hledat spotřebič (BMK nebo popis) – Enter vybere první nalezený" />
                 </StackPanel>

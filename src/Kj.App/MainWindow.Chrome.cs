@@ -104,6 +104,7 @@ public partial class MainWindow
 
         var data = new MenuItem { Header = "_Data" };
         data.Items.Add(Mi("Datový portál", G_DB, () => ShowTab("portal"), "Ctrl+Shift+D"));
+        data.Items.Add(Mi("Datový portál v samostatném okně", "\uE8A7", () => { ShowTab("portal"); UndockPortal(); }));
         data.Items.Add(Mi("Správa artiklů", "\uE8F1", () => ShowTab("parts")));
         data.Items.Add(Mi("Doplňkové artikly projektu", "\uE8FD", () => OpenBottom("extra")));
         data.Items.Add(new Separator());
@@ -244,6 +245,7 @@ public partial class MainWindow
         bool pageChanged = t != TAB && (t is "AC" or "DC"); TAB = t;
         if (pageChanged) zoom = 0;
         RenderDocTabs();
+        if (t == "portal" && portalWin != null) { portalWin.Activate(); RenderPortal(); if (TAB == "portal") { TAB = "AC"; RenderDocTabs(); DrawPage(); } return; }
         if (t == "portal") RenderPortal();
         if (t == "parts") RenderParts();
         if (t == "upd") RenderUpd();

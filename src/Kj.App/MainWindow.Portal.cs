@@ -44,9 +44,23 @@ public partial class MainWindow
         public Brush? StColor { get; set; }
     }
 
+    DockPanel? portalRoot;
+    Window? portalWin;
+    /// <summary>Datový portál v samostatném okně (zavřením okna se vrátí jako záložka).</summary>
+    void UndockPortal()
+    {
+        if (portalRoot == null) return;
+        if (portalWin != null) { portalWin.Activate(); return; }
+        tabPortal.Content = UiKit.Empty("Datový portál je otevřený v samostatném okně. Zavřením okna se vrátí sem jako záložka.");
+        portalWin = new Window { Title = $"Datový portál – {APP_NAME}", Owner = this, Width = Math.Min(1300, SystemParameters.WorkArea.Width - 60), Height = Math.Min(860, SystemParameters.WorkArea.Height - 60), WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = portalRoot, Icon = Icon, ShowInTaskbar = true };
+        portalWin.Closed += (_, _) => { portalWin.Content = null; portalWin = null; tabPortal.Content = portalRoot; if (TAB != "portal") ShowTab("AC"); };
+        portalWin.Show(); RenderPortal();
+        if (TAB == "portal") ShowTab("AC");
+    }
+
     FrameworkElement BuildPortalView()
     {
-        var root = new DockPanel(); root.SetResourceReference(Panel.BackgroundProperty, "KjPaneBg");
+        var root = new DockPanel(); root.SetResourceReference(Panel.BackgroundProperty, "KjPaneBg"); portalRoot = root;
         // navigační lišta
         var nav = new DockPanel { Margin = new Thickness(8, 6, 8, 6), LastChildFill = false };
         var title = UiKit.Txt("Datový portál", 15, true, "KjText"); title.Margin = new Thickness(0, 0, 14, 0); DockPanel.SetDock(title, Dock.Left); nav.Children.Add(title);
@@ -62,6 +76,8 @@ public partial class MainWindow
         DockPanel.SetDock(search, Dock.Left); nav.Children.Add(search);
         portalQ.TextChanged += (_, _) => { if (portalBuilding) return; if (portalView == "mfr" && portalQ.Text.Trim() != "") portalView = "list"; RenderPortal(); };
         DockPanel.SetDock(portalInfo, Dock.Left); nav.Children.Add(portalInfo);
+        var undock = UiKit.IconButton("\uE8A7", null, "Otevřít datový portál v samostatném okně / vrátit jako záložku"); undock.Click += (_, _) => { if (portalWin != null) portalWin.Close(); else UndockPortal(); };
+        DockPanel.SetDock(undock, Dock.Right); nav.Children.Add(undock);
         portalInfo.SetResourceReference(TextBlock.ForegroundProperty, "KjTextDim");
         DockPanel.SetDock(nav, Dock.Top); root.Children.Add(nav);
         syncBanner.SetResourceReference(Border.BackgroundProperty, "KjInfoBg");
@@ -163,11 +179,9 @@ public partial class MainWindow
     FrameworkElement PortalListView()
     {
         var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 300 });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 260 });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(360), MinWidth = 220 });
-        // filtry
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Clamp(portalDetailW, 220, 700)), MinWidth = 220 });
         var all = Portal.All(S.DB).ToList();
         pfMfr.Items.Clear(); pfMfr.Items.Add(new ComboBoxItem { Content = "Všichni výrobci", Tag = "" });
         foreach (var m in all.Select(e => e.Mfr).Distinct().OrderBy(x => x)) pfMfr.Items.Add(new ComboBoxItem { Content = m, Tag = m });
@@ -176,23 +190,19 @@ public partial class MainWindow
         foreach (var gname in all.Where(e => portalMfr == "" || e.Mfr == portalMfr).Select(e => e.Group).Distinct().OrderBy(x => x)) pfGroup.Items.Add(new ComboBoxItem { Content = gname, Tag = gname });
         pfGroup.SelectedItem = pfGroup.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == portalGroup) ?? pfGroup.Items[0];
         if (pfGroup.SelectedIndex == 0) portalGroup = "";
-        var fp = new StackPanel { Margin = new Thickness(8) };
-        foreach (var (l, c) in new (string, FrameworkElement)[] { ("Výrobce", pfMfr), ("Skupina produktů", pfGroup) })
-        { var t = UiKit.Txt(l, 12, true, "KjText"); t.Margin = new Thickness(0, 6, 0, 3); fp.Children.Add(t); (c.Parent as Panel)?.Children.Remove(c); fp.Children.Add(c); }
-        var dt = UiKit.Txt("Dostupná data", 12, true, "KjText"); dt.Margin = new Thickness(0, 12, 0, 3); fp.Children.Add(dt);
-        foreach (var cb in new[] { pfDoc, pfPrice, pfVer, pfLocal }) { (cb.Parent as Panel)?.Children.Remove(cb); cb.Margin = new Thickness(0, 2, 0, 2); fp.Children.Add(cb); }
-        var reset = new Button { Content = "Zrušit filtry", Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
-        reset.Click += (_, _) => { portalMfr = ""; portalGroup = ""; portalQ.Text = ""; foreach (var cb in new[] { pfDoc, pfPrice, pfLocal, pfVer }) cb.IsChecked = false; RenderPortal(); };
-        fp.Children.Add(reset);
-        var help = UiKit.Txt("Artikl vložíte dvojklikem nebo z nabídky (pravé tlačítko): do projektu jako doplňkovou položku kusovníku, nebo vybranému spotřebiči jako ruční volbu. Řádek lze také přetáhnout na větev spotřebiče ve výkresu.", 11, false, "KjTextDim", true);
-        help.Margin = new Thickness(0, 14, 0, 0); fp.Children.Add(help);
-        var fsv = new ScrollViewer { Content = fp, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        grid.Children.Add(fsv);
-        // seznam
         var list = PortalFiltered().ToList();
         portalInfo.Text = $"{list.Count} artiklů{(portalMfr != "" ? " · " + portalMfr : "")}{(portalGroup != "" ? " · " + portalGroup : "")}";
         var lp = new DockPanel();
-        var tools = new WrapPanel { Margin = new Thickness(6, 4, 6, 4) };
+        // filtry
+        var filt = new WrapPanel { Margin = new Thickness(6, 4, 6, 0) };
+        pfMfr.MinWidth = 150; pfGroup.MinWidth = 190;
+        foreach (var c in new FrameworkElement[] { pfMfr, pfGroup, pfDoc, pfPrice, pfVer, pfLocal }) { (c.Parent as Panel)?.Children.Remove(c); c.Margin = new Thickness(0, 2, 10, 2); c.VerticalAlignment = VerticalAlignment.Center; filt.Children.Add(c); }
+        var reset = new Button { Content = "Zrušit filtry", Margin = new Thickness(0, 2, 0, 2) };
+        reset.Click += (_, _) => { portalMfr = ""; portalGroup = ""; portalQ.Text = ""; foreach (var cb in new[] { pfDoc, pfPrice, pfLocal, pfVer }) cb.IsChecked = false; RenderPortal(); };
+        filt.Children.Add(reset);
+        DockPanel.SetDock(filt, Dock.Top); lp.Children.Add(filt);
+        // akce
+        var tools = new WrapPanel { Margin = new Thickness(6, 2, 6, 4) };
         Button TB(string glyph, string text, string tip, Action a) { var b = UiKit.IconButton(glyph, text, tip); b.Click += (_, _) => { try { a(); } catch (Exception ex) { App.Log(ex); Status("Chyba: " + ex.Message); } }; tools.Children.Add(b); return b; }
         TB("\uE710", "Vložit do projektu", "Vložit vybraný artikl do projektu (doplňková položka kusovníku)", () => { if (portalSel != null) InsertPart(portalSel.Key); else Status("Vyberte artikl"); });
         TB("\uE8F4", "Přiřadit spotřebiči", "Přiřadit vybraný artikl vybranému spotřebiči jako ruční volbu", () => { if (portalSel == null) Status("Vyberte artikl"); else if (SELID == null) Status("Nejprve vyberte spotřebič ve výkresu nebo v seznamu"); else AssignPartTo(SELID, portalSel.Key); });
@@ -200,6 +210,8 @@ public partial class MainWindow
         TB("\uE8B5", "Do seznamu stahování", "Přidat vybrané artikly do seznamu stahování", () => AddToDownloads(SelectedEntries()));
         TB("\uE9F9", "Obchodní data…", "Uložit obchodní data vybraných artiklů (CSV)", () => SaveCommercial(SelectedEntries().Count > 0 ? SelectedEntries() : list));
         DockPanel.SetDock(tools, Dock.Top); lp.Children.Add(tools);
+        var help = UiKit.Txt("Dvojklik nebo nabídka (pravé tlačítko): vložit do projektu, nebo přiřadit vybranému spotřebiči. Řádek lze přetáhnout na větev spotřebiče ve výkresu.", 11, false, "KjTextDim", true);
+        help.Margin = new Thickness(8, 2, 8, 4); DockPanel.SetDock(help, Dock.Bottom); lp.Children.Add(help);
         portalGrid.Columns.Clear();
         var tmp = UiKit.Table(new UiKit.Col[] { new("✓", "Local", 28), new("Výrobce", "Mfr", 110), new("Číslo artiklu", "Art", 170, Mono: true), new("Obj. číslo", "Ord", 105, Mono: true), new("Popis", "Desc", 300), new("Skupina produktů", "Group", 170), new("Cena s DPH", "Price", 90, true), new("Cena", "St", 95, ColorPath: "StColor") });
         foreach (var c in tmp.Columns.ToList()) { tmp.Columns.Remove(c); portalGrid.Columns.Add(c); }
@@ -210,15 +222,17 @@ public partial class MainWindow
         var sel = keep != null ? rows.FirstOrDefault(r => r.E.Key == keep) : null;
         if (sel != null) { portalGrid.SelectedItem = sel; portalGrid.ScrollIntoView(sel); } else portalSel = null;
         lp.Children.Add(portalGrid);
-        Grid.SetColumn(lp, 1); grid.Children.Add(lp);
+        grid.Children.Add(lp);
         var split = new GridSplitter { HorizontalAlignment = HorizontalAlignment.Stretch }; split.SetResourceReference(Control.BackgroundProperty, "KjBorder");
-        Grid.SetColumn(split, 2); grid.Children.Add(split);
-        (portalDetail.Parent as Panel)?.Children.Remove(portalDetail);
+        split.DragCompleted += (_, _) => portalDetailW = grid.ColumnDefinitions[2].ActualWidth;
+        Grid.SetColumn(split, 1); grid.Children.Add(split);
+        (portalDetail.Parent as ContentControl)?.SetValue(ContentControl.ContentProperty, null);
         var dsv = new ScrollViewer { Content = portalDetail, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        Grid.SetColumn(dsv, 3); grid.Children.Add(dsv);
+        Grid.SetColumn(dsv, 2); grid.Children.Add(dsv);
         RenderPortalDetail();
         return grid;
     }
+    double portalDetailW = 340;
 
     /* ----- detail artiklu ----- */
     void RenderPortalDetail()
