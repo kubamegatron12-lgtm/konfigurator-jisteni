@@ -56,6 +56,10 @@ Dialog vlastností má kartu s údaji o označení (zobrazené a úplné BMK, po
 
 Soubory zakázek a projektů i uložená data uživatele mají stejný formát jako ve verzi 1.x; instalovaná verze používá stejné umístění dat (`%APPDATA%\Konfigurátor jištění a kabeláže\db-user.json`), takže rozpracovaná zakázka, vlastní ceny a aktualizované katalogy zůstanou zachované.
 
+## Začlenění do jiné aplikace
+
+Popis architektury, rozhraní jádra `Kj.Core`, datových formátů a variant začlenění (např. do aplikace ElektroCAD) je v [docs/INTEGRACE.md](docs/INTEGRACE.md).
+
 ## Sestavení
 
 Ve Windows (PowerShell, potřebuje .NET SDK 10 a NSIS 3):
