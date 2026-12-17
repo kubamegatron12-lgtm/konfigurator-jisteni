@@ -4,7 +4,7 @@ using Kj.Core;
 using static Kj.Core.Defs;
 using static Kj.Core.Fmt;
 
-namespace Kj.App;
+namespace Kj.Core;
 
 /// <summary>Vlastnost v dialogu vlastností (řádek tabulky Vlastnost / Hodnota).</summary>
 public sealed class Field
@@ -68,6 +68,43 @@ public sealed class Forms
     List<(string, string)> NetsAllowed() => (SUPPLY_ALLOWED.GetValueOrDefault(PRJ.Supply) ?? new[] { "1f230" }).Select(k => (k, NET[k].Label)).ToList();
     static List<(string, string)> Meth() => Engine.METHODS.Select(kv => (kv.Key, kv.Value)).ToList();
     static List<(string, string)> Grp() => Enumerable.Range(1, 9).Select(n => (n.ToString(), n.ToString())).ToList();
+
+    /// <summary>Zápis hodnoty vlastnosti do konceptu (spotřebič, projekt, zakázka) včetně navazujících úprav –
+    /// stejné chování jako dialog vlastností (změna druhu spotřebiče nastaví charakteristiku, úbytek, cos φ …).</summary>
+    public bool Apply(string kind, object draft, string k, object v)
+    {
+        if (draft is Item d)
+        {
+            var prev = Props.Str(d, k);
+            if (!Props.Set(d, k, v)) return false;
+            var c = new Calc(DB, PRJ);
+            if (kind == "ac")
+            {
+                if (k == "loadType" && LOAD.TryGetValue(d.LoadType, out var L))
+                {
+                    d.TripChar = L.Def; d.MaxDrop = L.Drop;
+                    if (L.Motor && d.Cosphi > .9) d.Cosphi = .85; if (!L.Motor && d.Cosphi < .9) d.Cosphi = .95;
+                    if (LOAD.TryGetValue(prev, out var pl) && d.Name == pl.Label) d.Name = L.Label;
+                }
+                if (k is "network" or "prot" or "loadType" or "tripChar") { d.SelBr = ""; d.SelRcd = ""; }
+                if (k is "network" or "cableFamily") d.SelCab = "";
+                c.NormItem(d);
+            }
+            if (kind == "dc")
+            {
+                if (k is "U" or "dcProt") d.SelBr = "";
+                if (k is "mat" or "ins") d.SelCab = "";
+                if (k == "dcType" && DCT.TryGetValue(d.DcType, out var t))
+                {
+                    if (DCT.TryGetValue(prev, out var pt) && d.Name == pt.Label) d.Name = t.Label;
+                    d.U = t.U; d.Power = t.Power; d.MaxDrop = t.MaxDrop; d.SelBr = ""; d.SelCab = "";
+                }
+            }
+            if (kind == "pv" && k == "acNet") d.Phase = "auto";
+            return true;
+        }
+        return Props.Set(draft, k, v);
+    }
 
     public List<Section> For(string kind) => kind switch { "ac" => Ac(), "dc" => Dc(), "pv" => Pv(), "prj" => Prj(), _ => Ws() };
 

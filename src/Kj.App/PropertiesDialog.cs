@@ -254,41 +254,7 @@ public sealed class PropertiesDialog : Window
     void NumCommitted() { if (Sig() != sig) Dispatcher.BeginInvoke(new Action(RenderTable)); }
 
     /// <summary>Zápis hodnoty do konceptu včetně navazujících úprav (jako ve verzi 1.x).</summary>
-    bool Set(Field f, object v)
-    {
-        var k = f.K;
-        if (draft is Item d)
-        {
-            var prev = Props.Str(d, k);
-            if (!Props.Set(d, k, v)) return false;
-            var c = new Calc(S.DB, S.PRJ);
-            if (kind == "ac")
-            {
-                if (k == "loadType" && LOAD.TryGetValue(d.LoadType, out var L))
-                {
-                    d.TripChar = L.Def; d.MaxDrop = L.Drop;
-                    if (L.Motor && d.Cosphi > .9) d.Cosphi = .85; if (!L.Motor && d.Cosphi < .9) d.Cosphi = .95;
-                    if (LOAD.TryGetValue(prev, out var pl) && d.Name == pl.Label) d.Name = L.Label;
-                }
-                if (k is "network" or "prot" or "loadType" or "tripChar") { d.SelBr = ""; d.SelRcd = ""; }
-                if (k is "network" or "cableFamily") d.SelCab = "";
-                c.NormItem(d);
-            }
-            if (kind == "dc")
-            {
-                if (k is "U" or "dcProt") d.SelBr = "";
-                if (k is "mat" or "ins") d.SelCab = "";
-                if (k == "dcType" && DCT.TryGetValue(d.DcType, out var t))
-                {
-                    if (DCT.TryGetValue(prev, out var pt) && d.Name == pt.Label) d.Name = t.Label;
-                    d.U = t.U; d.Power = t.Power; d.MaxDrop = t.MaxDrop; d.SelBr = ""; d.SelCab = "";
-                }
-            }
-            if (kind == "pv" && k == "acNet") d.Phase = "auto";
-            return true;
-        }
-        return Props.Set(draft, k, v);
-    }
+    bool Set(Field f, object v) => main.Forms.Apply(kind, draft, f.K, v);
 
     EvalResult? Eval()
     {
